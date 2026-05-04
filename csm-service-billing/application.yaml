@@ -1,0 +1,28 @@
+# CSM Billing Service Configuration
+
+# gRPC 服务配置
+service:
+  name: csm_billing
+  grpc_port: 50053
+
+# 数据库配置
+db:
+  driver: postgres                      # 数据库类型：mysql, postgres
+  dsn: "host=pgsql-server port=5432 user=postgres password=beL3WjYr4wu9R3Jn dbname=csm_billing sslmode=disable TimeZone=Asia/Shanghai"
+  max_open: 100                         # 最大打开连接数
+  max_idle: 10                          # 最大空闲连接数
+  max_life: 3600                        # 连接最大生命周期（秒）
+
+
+# ========== Redis 配置 ==========
+redis:
+  host: "redis-server"
+  port: "6379"
+  password: "J4G=bzbG"
+  db: 1                       # gateway 使用 DB 1，与各微服务隔离
+  pool_size: 10               # 连接池大小
+  min_idle_conns: 5           # 最小空闲连接数
+  dial_timeout: 5          # 连接超时
+  read_timeout: 3          # 读取超时
+  write_timeout: 3         # 写入超时
+

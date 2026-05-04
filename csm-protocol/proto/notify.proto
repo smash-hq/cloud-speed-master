@@ -1,0 +1,950 @@
+syntax = "proto3";
+
+package csm.notify;
+
+option go_package = "csm-protocol/pb";
+
+import "common.proto";
+
+// 通知服务
+service NotifyService {
+  // 发送短信
+  rpc SendSms(SendSmsRequest) returns (SendSmsResponse);
+  // 发送邮件
+  rpc SendEmail(SendEmailRequest) returns (SendEmailResponse);
+  // 创建邮件配置
+  rpc CreateEmailConfig(CreateEmailConfigRequest) returns (CreateEmailConfigResponse);
+  // 更新邮件配置
+  rpc UpdateEmailConfig(UpdateEmailConfigRequest) returns (UpdateEmailConfigResponse);
+  // 删除邮件配置
+  rpc DeleteEmailConfig(DeleteEmailConfigRequest) returns (DeleteEmailConfigResponse);
+  // 获取邮件配置详情
+  rpc GetEmailConfig(GetEmailConfigRequest) returns (GetEmailConfigResponse);
+  // 查询邮件配置列表
+  rpc ListEmailConfigs(ListEmailConfigsRequest) returns (ListEmailConfigsResponse);
+  // 更新邮件配置状态
+  rpc UpdateEmailConfigStatus(UpdateEmailConfigStatusRequest) returns (UpdateEmailConfigStatusResponse);
+  // 获取发送记录详情
+  rpc GetEmailSendRecord(GetEmailSendRecordRequest) returns (GetEmailSendRecordResponse);
+  // 查询发送记录列表
+  rpc ListEmailSendRecords(ListEmailSendRecordsRequest) returns (ListEmailSendRecordsResponse);
+  // 批量发送站内信（只有 system 角色可以调用）
+  rpc BatchSendInternalMessage(BatchSendInternalMessageRequest) returns (BatchSendInternalMessageResponse);
+  // 根据 user_id 获取站内信列表（包含接收人信息）
+  rpc ListInternalMessages(ListInternalMessagesRequest) returns (ListInternalMessagesResponse);
+  // 获取单个站内信详情（通过 message_id）
+  rpc GetInternalMessage(GetInternalMessageRequest) returns (GetInternalMessageResponse);
+  // 根据 user_id 和 user_message_id 获取站内信详情
+  rpc GetInternalMessageByUserMessage(GetInternalMessageByUserMessageRequest) returns (GetInternalMessageByUserMessageResponse);
+  // 根据消息 ID 获取接收用户列表
+  rpc GetMessageReceivers(GetMessageReceiversRequest) returns (GetMessageReceiversResponse);
+  // 查询全部站内信（管理员接口，只查 internal_messages）
+  rpc ListAllInternalMessages(ListAllInternalMessagesRequest) returns (ListAllInternalMessagesResponse);
+  // 批量标记站内信为已读（支持单个）
+  rpc UserMarkAsRead(UserMarkAsReadRequest) returns (UserMarkAsReadResponse);
+  // 获取用户的站内信统计信息（总数量、已读数量、未读数量）
+  rpc GetUserMessageStats(GetUserMessageStatsRequest) returns (GetUserMessageStatsResponse);
+
+  // ========== 客服管理 ==========
+  // 创建客服地址
+  rpc CreateCustomerService(CreateCustomerServiceRequest) returns (CreateCustomerServiceResponse);
+  // 更新客服地址
+  rpc UpdateCustomerService(UpdateCustomerServiceRequest) returns (UpdateCustomerServiceResponse);
+  // 删除客服地址
+  rpc DeleteCustomerService(DeleteCustomerServiceRequest) returns (DeleteCustomerServiceResponse);
+  // 获取客服地址详情
+  rpc GetCustomerService(GetCustomerServiceRequest) returns (GetCustomerServiceResponse);
+  // 列出客服地址
+  rpc ListCustomerServices(ListCustomerServicesRequest) returns (ListCustomerServicesResponse);
+  // 更新客服状态
+  rpc UpdateCustomerServiceStatus(UpdateCustomerServiceStatusRequest) returns (UpdateCustomerServiceStatusResponse);
+  // 随机获取可用客服
+  rpc GetRandomAvailableCustomerService(GetRandomAvailableCustomerServiceRequest) returns (GetRandomAvailableCustomerServiceResponse);
+  // 随机获取可用系统机器人
+  rpc GetRandomAvailableSystemBot(GetRandomAvailableSystemBotRequest) returns (GetRandomAvailableSystemBotResponse);
+  // 发送系统消息（通过系统机器人发送告警）
+  rpc SendSystemMsg(SendSystemMsgRequest) returns (SendSystemMsgResponse);
+
+  // ========== 公告管理 ==========
+  // 创建公告
+  rpc CreateBulletin(CreateBulletinRequest) returns (CreateBulletinResponse);
+  // 更新公告
+  rpc UpdateBulletin(UpdateBulletinRequest) returns (UpdateBulletinResponse);
+  // 删除公告
+  rpc DeleteBulletin(DeleteBulletinRequest) returns (DeleteBulletinResponse);
+  // 获取公告详情
+  rpc GetBulletin(GetBulletinRequest) returns (GetBulletinResponse);
+  // 查询公告列表
+  rpc ListBulletins(ListBulletinsRequest) returns (ListBulletinsResponse);
+  // 获取弹窗公告
+  rpc GetPopupBulletin(GetPopupBulletinRequest) returns (GetPopupBulletinResponse);
+  // 查询已发布的公告列表（用户端接口，只显示有效期内的已发布公吿）
+  rpc ListPublishedBulletins(ListPublishedBulletinsRequest) returns (ListPublishedBulletinsResponse);
+
+  // ========== 通知模板管理 ==========
+  // 创建通知模板
+  rpc CreateTemplate(CreateTemplateRequest) returns (CreateTemplateResponse);
+  // 更新通知模板
+  rpc UpdateTemplate(UpdateTemplateRequest) returns (UpdateTemplateResponse);
+  // 删除通知模板
+  rpc DeleteTemplate(DeleteTemplateRequest) returns (DeleteTemplateResponse);
+  // 获取通知模板详情
+  rpc GetTemplate(GetTemplateRequest) returns (GetTemplateResponse);
+  // 查询通知模板列表
+  rpc ListTemplates(ListTemplatesRequest) returns (ListTemplatesResponse);
+  // 设置通知模板状态
+  rpc SetTemplateStatus(SetTemplateStatusRequest) returns (SetTemplateStatusResponse);
+  // 切换通知模板状态
+  rpc ToggleTemplateStatus(ToggleTemplateStatusRequest) returns (ToggleTemplateStatusResponse);
+  // 根据类型和渠道获取模板
+  rpc GetTemplateByTypeAndChannel(GetTemplateByTypeAndChannelRequest) returns (GetTemplateByTypeAndChannelResponse);
+  // 渲染模板（返回替换占位符后的内容）
+  rpc RenderTemplate(RenderTemplateRequest) returns (RenderTemplateResponse);
+}
+
+// 短信类型
+enum SmsType {
+  SMS_TYPE_UNSPECIFIED = 0;
+  SMS_TYPE_VERIFY_CODE = 1;
+  SMS_TYPE_NOTIFY = 2;
+  SMS_TYPE_MARKETING = 3;
+}
+
+// 站内信（列表展示用）
+message InternalMessage {
+  string id = 1;
+  string user_id = 2;
+  string title = 3;
+  string content = 4;
+  string notify_type = 5;
+  string receive_type = 9;
+  string sender_id = 10;
+  string sender_role = 11;
+  bool is_read = 6;
+  int64 created_at = 7;
+}
+
+// 站内信详情（用户查看自己的消息）
+message InternalMessageDetail {
+  string id = 1;
+  string user_id = 2;
+  string title = 3;
+  string content = 4;
+  string notify_type = 5;
+  string receive_type = 6;
+  int64 created_at = 7;
+  int64 read_at = 8;
+  bool is_read = 9;
+  string sender_id = 10;
+  string sender_role = 11;
+  map<string, string> extra_data = 12;
+}
+
+// 站内信详情（管理员查看，包含接收者和统计信息）
+message InternalMessageAdminDetail {
+  string id = 1;
+  string title = 2;
+  string content = 3;
+  string notify_type = 4;
+  string receive_type = 5;
+  string sender_id = 6;
+  string sender_role = 7;
+  map<string, string> extra_data = 8;
+  int64 created_at = 9;
+  repeated string receiver_user_ids = 10;  // 接收用户 ID 列表
+  int64 total_sent = 11;                   // 发送总数
+  int64 total_read = 12;                   // 已读数量
+  int64 total_unread = 13;                 // 未读数量
+}
+
+// 站内信存储（内部使用）
+message InternalMessageStore {
+  string id = 1;
+  string user_id = 2;
+  string title = 3;
+  string content = 4;
+  string notify_type = 5;
+  string receive_type = 6;
+  bool is_read = 7;
+  int64 created_at = 8;
+  int64 read_at = 9;
+  string sender_id = 10;
+  string sender_role = 11;
+  map<string, string> extra_data = 12;
+}
+
+// 发送短信请求
+message SendSmsRequest {
+  int64 user_id = 1;
+  string phone = 2;
+  SmsType type = 3;
+  string template_code = 4;
+  map<string, string> params = 5;
+}
+
+// 发送短信响应
+message SendSmsResponse {
+  common.ResponseHeader header = 1;
+  string message_id = 2;
+}
+
+// 发送邮件请求
+message SendEmailRequest {
+  string user_id = 1;
+  string email = 2;
+  string template_type = 3;            // 模板类型（如 register_code, package_expire 等）
+  string lang = 4;                     // 语言（可选，默认 zh-CN）
+  map<string, string> variables = 5;   // 模板变量（用于替换占位符）
+}
+
+// 发送邮件响应
+message SendEmailResponse {
+  common.ResponseHeader header = 1;
+  string message_id = 2;
+}
+
+// 批量发送站内信请求
+message BatchSendInternalMessageRequest {
+  repeated string user_ids = 1;      // 接收消息的用户 ID 列表（由 gateway 层解析 target_type 后获取）
+  string title = 2;
+  string content = 3;
+  string notify_type = 4;
+  string receive_type = 5;          // 接收对象
+  string sender_id = 6;             // 发送者 ID（可选）
+  string sender_role = 7;           // 发送者角色（必须是 system）
+  map<string, string> extra_data = 8;  // 扩展数据（可选）
+}
+
+// 批量发送站内信响应
+message BatchSendInternalMessageResponse {
+  common.ResponseHeader header = 1;
+  int64 total_sent = 2;
+  string message_id = 3;  // 创建的消息 ID（所有用户共享同一条消息记录）
+}
+
+// 列出站内信请求
+message ListInternalMessagesRequest {
+  string user_id = 1;
+  common.PaginationRequest pagination = 2;
+  string notify_type = 3;
+  bool only_unread = 4;
+  int64 start_time = 5;                 // 开始展示时间（时间戳，可选）
+  int64 end_time = 6;                   // 结束展示时间（时间戳，可选）
+  string title = 7;
+}
+
+// 列出站内信响应
+message ListInternalMessagesResponse {
+  common.ResponseHeader header = 1;
+  repeated InternalMessage messages = 2;
+  common.PaginationResponse pagination = 3;
+}
+
+// 获取单个通知详情请求
+message GetInternalMessageRequest {
+  string message_id = 1;
+}
+
+// 获取单个通知详情响应（管理员接口）
+message GetInternalMessageResponse {
+  common.ResponseHeader header = 1;
+  InternalMessageAdminDetail detail = 2;
+}
+
+// 根据 user_id 和 user_message_id 获取站内信详情请求
+message GetInternalMessageByUserMessageRequest {
+  string user_id = 1;
+  string user_message_id = 2;
+}
+
+// 根据 user_id 和 user_message_id 获取站内信详情响应
+message GetInternalMessageByUserMessageResponse {
+  common.ResponseHeader header = 1;
+  InternalMessageDetail detail = 2;
+}
+
+// 根据消息 ID 获取接收用户列表请求（支持分页）
+message GetMessageReceiversRequest {
+  string message_id = 1;
+  common.PaginationRequest pagination = 2;
+}
+
+// 接收用户信息
+message MessageReceiver {
+  string user_id = 1;
+  bool is_read = 2;
+  int64 read_at = 3;
+  int64 received_at = 4;
+}
+
+// 根据消息 ID 获取接收用户列表响应（支持分页）
+message GetMessageReceiversResponse {
+  common.ResponseHeader header = 1;
+  repeated MessageReceiver receivers = 2;
+  common.PaginationResponse pagination = 3;
+}
+
+// 查询全部站内信请求（管理员接口）
+message ListAllInternalMessagesRequest {
+  string title = 1;
+  string notify_type = 2;
+  string receive_type = 3;
+  string sender_role = 4;
+  int64 start_time = 5;
+  int64 end_time = 6;
+  common.PaginationRequest pagination = 7;
+}
+
+// 全部站内信摘要
+message InternalMessageSummary {
+  string id = 1;
+  string title = 2;
+  string content = 3;
+  string notify_type = 4;
+  string receive_type = 5;
+  string sender_id = 6;
+  string sender_role = 7;
+  int64 total_sent = 8;
+  int64 total_read = 9;
+  int64 total_unread = 10;
+  int64 created_at = 11;
+}
+
+// 查询全部站内信响应
+message ListAllInternalMessagesResponse {
+  common.ResponseHeader header = 1;
+  repeated InternalMessageSummary messages = 2;
+  common.PaginationResponse pagination = 3;
+}
+
+// 批量标记站内信为已读请求
+message UserMarkAsReadRequest {
+  string user_id = 1;
+  repeated string message_ids = 2;
+}
+
+// 批量标记站内信为已读响应
+message UserMarkAsReadResponse {
+  common.ResponseHeader header = 1;
+  int64 marked_count = 2;
+}
+
+// 获取用户站内信统计信息请求
+message GetUserMessageStatsRequest {
+  string user_id = 1;
+}
+
+// 获取用户站内信统计信息响应
+message GetUserMessageStatsResponse {
+  common.ResponseHeader header = 1;
+  int64 total = 2;      // 总消息数
+  int64 read = 3;       // 已读消息数
+  int64 unread = 4;     // 未读消息数
+}
+
+// ========== 客服管理相关消息 ==========
+
+// 客服类型枚举
+enum CustomerServiceType {
+  CUSTOMER = 0;  // 客户机器人（通过 telegram_url 与用户沟通）
+  SYSTEM = 1;     // 系统机器人（发送系统告警，唯一）
+}
+
+// 客服信息
+message CustomerService {
+  string id = 1;
+  string name = 2;
+  string type = 9;                      // 客服类型：customer/system
+  string telegram_url = 3;
+  string description = 4;
+  string status = 5;
+  int64 created_at = 6;
+  int64 updated_at = 7;
+  map<string, string> meta_data = 8;
+}
+
+// 创建客服地址请求
+message CreateCustomerServiceRequest {
+  string name = 1;
+  string type = 9;                       // 客服类型：customer/system
+  string telegram_url = 2;
+  string description = 3;
+  string status = 4;
+  map<string, string> meta_data = 5;
+}
+
+// 创建客服地址响应
+message CreateCustomerServiceResponse {
+  common.ResponseHeader header = 1;
+  CustomerService customer_service = 2;
+}
+
+// 更新客服地址请求
+message UpdateCustomerServiceRequest {
+  string id = 1;
+  string name = 2;
+  string telegram_url = 3;
+  string description = 4;
+  map<string, string> meta_data = 5;
+}
+
+// 更新客服地址响应
+message UpdateCustomerServiceResponse {
+  common.ResponseHeader header = 1;
+  CustomerService customer_service = 2;
+}
+
+// 删除客服地址请求
+message DeleteCustomerServiceRequest {
+  string id = 1;
+}
+
+// 删除客服地址响应
+message DeleteCustomerServiceResponse {
+  common.ResponseHeader header = 1;
+}
+
+// 获取客服地址请求
+message GetCustomerServiceRequest {
+  string id = 1;
+}
+
+// 获取客服地址响应
+message GetCustomerServiceResponse {
+  common.ResponseHeader header = 1;
+  CustomerService customer_service = 2;
+}
+
+// 列出客服地址请求
+message ListCustomerServicesRequest {
+  string type = 1;                     // 客服类型筛选
+  string status = 2;
+  string name = 3;
+  common.PaginationRequest pagination = 4;
+}
+
+// 列出客服地址响应
+message ListCustomerServicesResponse {
+  common.ResponseHeader header = 1;
+  repeated CustomerService customer_services = 2;
+  common.PaginationResponse pagination = 3;
+}
+
+// 更新客服状态请求
+message UpdateCustomerServiceStatusRequest {
+  string id = 1;
+  string status = 2;
+}
+
+// 更新客服状态响应
+message UpdateCustomerServiceStatusResponse {
+  common.ResponseHeader header = 1;
+  CustomerService customer_service = 2;
+}
+
+// 随机获取可用客服请求
+message GetRandomAvailableCustomerServiceRequest {
+}
+
+// 随机获取可用客服响应
+message GetRandomAvailableCustomerServiceResponse {
+  common.ResponseHeader header = 1;
+  CustomerService customer_service = 2;
+}
+
+// 随机获取可用系统机器人请求
+message GetRandomAvailableSystemBotRequest {
+}
+
+// 随机获取可用系统机器人响应
+message GetRandomAvailableSystemBotResponse {
+  common.ResponseHeader header = 1;
+  CustomerService customer_service = 2;
+}
+
+// ========== 公告管理相关消息 ==========
+
+// 公告信息（列表项）
+message Bulletin {
+  string id = 1;
+  string title = 2;
+  string summary = 3;
+  string cover_image = 4;
+  bool is_published = 5;
+  bool is_popup = 6;
+  int32 priority = 7;
+  int64 view_count = 8;
+  int64 published_at = 9;
+  int64 start_at = 10;
+  int64 end_at = 11;
+  string author = 12;
+  string target_type = 13;
+  int64 created_at = 14;
+  int64 updated_at = 15;
+}
+
+// 公告详情（包含完整内容）
+message BulletinDetail {
+  string id = 1;
+  string title = 2;
+  string content = 3;
+  string summary = 4;
+  string cover_image = 5;
+  bool is_published = 6;
+  bool is_popup = 7;
+  int32 priority = 8;
+  int64 view_count = 9;
+  int64 published_at = 10;
+  int64 start_at = 11;
+  int64 end_at = 12;
+  string author = 13;
+  string target_type = 14;
+  map<string, string> extra_data = 15;
+  int64 created_at = 16;
+  int64 updated_at = 17;
+}
+
+// 创建公告请求
+message CreateBulletinRequest {
+  string title = 1;
+  string content = 2;
+  string summary = 3;
+  string cover_image = 4;
+  bool is_published = 5;
+  bool is_popup = 6;
+  int32 priority = 7;
+  int64 start_at = 8;
+  int64 end_at = 9;
+  string author = 10;
+  string target_type = 11;
+  map<string, string> extra_data = 12;
+}
+
+// 创建公告响应
+message CreateBulletinResponse {
+  common.ResponseHeader header = 1;
+  BulletinDetail bulletin = 2;
+}
+
+// 更新公告请求
+message UpdateBulletinRequest {
+  string id = 1;
+  string title = 2;
+  string content = 3;
+  string summary = 4;
+  string cover_image = 5;
+  optional bool is_published = 6;
+  optional bool is_popup = 7;
+  optional int32 priority = 8;
+  int64 start_at = 9;
+  int64 end_at = 10;
+  string author = 11;
+  string target_type = 12;
+  map<string, string> extra_data = 13;
+}
+
+// 更新公告响应
+message UpdateBulletinResponse {
+  common.ResponseHeader header = 1;
+  BulletinDetail bulletin = 2;
+}
+
+// 删除公告请求
+message DeleteBulletinRequest {
+  string id = 1;
+}
+
+// 删除公告响应
+message DeleteBulletinResponse {
+  common.ResponseHeader header = 1;
+}
+
+// 获取公告详情请求
+message GetBulletinRequest {
+  string id = 1;
+}
+
+// 获取公告详情响应
+message GetBulletinResponse {
+  common.ResponseHeader header = 1;
+  BulletinDetail bulletin = 2;
+}
+
+// 查询公告列表请求
+message ListBulletinsRequest {
+  string id = 1;                        // 按 ID 筛选（可选）
+  string title = 2;
+  optional bool is_published = 3;       // 按发布状态筛选（可选）
+  optional bool is_popup = 4;           // 按弹窗状态筛选（可选）
+  string target_type = 5;               // 按目标类型筛选（可选）
+  int64 start_time = 6;                 // 开始展示时间（时间戳，可选）
+  int64 end_time = 7;                   // 结束展示时间（时间戳，可选）
+  common.PaginationRequest pagination = 8;
+}
+
+// 查询公告列表响应
+message ListBulletinsResponse {
+  common.ResponseHeader header = 1;
+  repeated Bulletin bulletins = 2;
+  common.PaginationResponse pagination = 3;
+}
+
+// 获取弹窗公告请求
+// 返回条件：已发布 + 是弹窗 + 在有效期内（start_at <= now <= end_at）
+// 排序规则：优先级降序 -> 创建时间降序（获取优先级最高且最新的公告）
+message GetPopupBulletinRequest {
+}
+
+// 获取弹窗公告响应
+message GetPopupBulletinResponse {
+  common.ResponseHeader header = 1;
+  BulletinDetail bulletin = 2;
+}
+
+// 查询已发布的公告列表请求（用户端接口）
+message ListPublishedBulletinsRequest {
+  string title = 1;
+  string target_type = 2;               // 按目标类型筛选（可选）
+  int64 start_time = 3;                 // 开始展示时间（时间戳，可选）
+  int64 end_time = 4;                   // 结束展示时间（时间戳，可选）
+  optional bool is_popup = 5;           // 按弹窗状态筛选（可选）
+  common.PaginationRequest pagination = 6;
+}
+
+// 查询已发布的公告列表响应（用户端接口）
+message ListPublishedBulletinsResponse {
+  common.ResponseHeader header = 1;
+  repeated Bulletin bulletins = 2;
+  common.PaginationResponse pagination = 3;
+}
+
+// ========== 通知模板管理相关消息 ==========
+
+// 通知模板信息（列表项）
+message Template {
+  string id = 1;
+  string name = 2;
+  string type = 3;
+  string channel = 4;
+  string title = 5;
+  bool enabled = 6;
+  string lang = 7;
+  int32 version = 8;
+  string description = 9;
+  int64 created_at = 10;
+  int64 updated_at = 11;
+}
+
+// 通知模板详情
+message TemplateDetail {
+  string id = 1;
+  string name = 2;
+  string type = 3;
+  string channel = 4;
+  string title = 5;
+  string content = 6;
+  bool enabled = 7;
+  string lang = 8;
+  int32 version = 9;
+  string description = 10;
+  map<string, string> extra_data = 11;
+  int64 created_at = 12;
+  int64 updated_at = 13;
+}
+
+// 创建通知模板请求
+message CreateTemplateRequest {
+  string name = 1;                     // 模板名称（必填）
+  string type = 2;                     // 模板类型（必填）
+  string channel = 3;                  // 通知渠道（必填）
+  string title = 4;                    // 模板标题
+  string content = 5;                  // 模板内容（必填，支持 {{variable}} 占位符）
+  bool enabled = 6;                    // 是否启用（默认 true）
+  string lang = 7;                     // 语言（默认 zh-CN）
+  string description = 8;              // 模板描述
+  map<string, string> extra_data = 9;  // 扩展数据
+}
+
+// 创建通知模板响应
+message CreateTemplateResponse {
+  common.ResponseHeader header = 1;
+  TemplateDetail template = 2;
+}
+
+// 更新通知模板请求
+message UpdateTemplateRequest {
+  string id = 1;                       // 模板 ID（必填）
+  string name = 2;                     // 模板名称
+  string type = 3;                     // 模板类型
+  string channel = 4;                  // 通知渠道
+  string title = 5;                    // 模板标题
+  string content = 6;                  // 模板内容
+  optional bool enabled = 7;           // 是否启用
+  string lang = 8;                     // 语言
+  string description = 9;              // 模板描述
+  map<string, string> extra_data = 10;  // 扩展数据
+}
+
+// 更新通知模板响应
+message UpdateTemplateResponse {
+  common.ResponseHeader header = 1;
+  TemplateDetail template = 2;
+}
+
+// 删除通知模板请求
+message DeleteTemplateRequest {
+  string id = 1;
+}
+
+// 删除通知模板响应
+message DeleteTemplateResponse {
+  common.ResponseHeader header = 1;
+}
+
+// 获取通知模板详情请求
+message GetTemplateRequest {
+  string id = 1;
+}
+
+// 获取通知模板详情响应
+message GetTemplateResponse {
+  common.ResponseHeader header = 1;
+  TemplateDetail template = 2;
+}
+
+// 查询通知模板列表请求
+message ListTemplatesRequest {
+  string id = 1;                        // 按 ID 筛选（可选）
+  string type = 2;                      // 按模板类型筛选（可选）
+  string channel = 3;                   // 按通知渠道筛选（可选）
+  optional bool enabled = 4;            // 按启用状态筛选（可选）
+  string lang = 5;                      // 按语言筛选（可选）
+  string name = 6;                      // 按名称模糊搜索（可选）
+  common.PaginationRequest pagination = 7;
+}
+
+// 查询通知模板列表响应
+message ListTemplatesResponse {
+  common.ResponseHeader header = 1;
+  repeated Template templates = 2;
+  common.PaginationResponse pagination = 3;
+}
+
+// 设置通知模板状态请求
+message SetTemplateStatusRequest {
+  string id = 1;
+  bool enabled = 2;
+}
+
+// 设置通知模板状态响应
+message SetTemplateStatusResponse {
+  common.ResponseHeader header = 1;
+  bool enabled = 2;
+}
+
+// 切换通知模板状态请求
+message ToggleTemplateStatusRequest {
+  string id = 1;
+}
+
+// 切换通知模板状态响应
+message ToggleTemplateStatusResponse {
+  common.ResponseHeader header = 1;
+  bool enabled = 2;
+}
+
+// 根据类型和渠道获取模板请求
+message GetTemplateByTypeAndChannelRequest {
+  string type = 1;
+  string channel = 2;
+  string lang = 3;                     // 语言（可选，为空时取默认模板）
+}
+
+// 根据类型和渠道获取模板响应
+message GetTemplateByTypeAndChannelResponse {
+  common.ResponseHeader header = 1;
+  TemplateDetail template = 2;
+}
+
+// 渲染模板请求
+message RenderTemplateRequest {
+  string id = 1;                       // 模板 ID
+  map<string, string> variables = 2;   // 变量渲染
+}
+
+// 渲染模板响应
+message RenderTemplateResponse {
+  common.ResponseHeader header = 1;
+  string title = 2;                    // 渲染后的标题
+  string content = 3;                  // 渲染后的内容
+}
+
+// ========== 邮件配置管理相关消息 ==========
+
+// 邮件配置信息
+message EmailConfig {
+  string id = 1;
+  string name = 2;
+  string host_url = 3;
+  string smtp_server = 4;
+  int32 smtp_port = 5;
+  string smtp_user = 6;
+  bool enable_ssl = 7;
+  bool enabled = 8;
+  string description = 9;
+  int64 created_at = 10;
+  int64 updated_at = 11;
+}
+
+// 创建邮件配置请求
+message CreateEmailConfigRequest {
+  string name = 1;
+  string host_url = 2;
+  string smtp_server = 3;
+  int32 smtp_port = 4;
+  string smtp_user = 5;
+  string smtp_pass = 6;
+  bool enable_ssl = 7;
+  bool enabled = 8;
+  string description = 9;
+}
+
+// 创建邮件配置响应
+message CreateEmailConfigResponse {
+  common.ResponseHeader header = 1;
+  EmailConfig email_config = 2;
+}
+
+// 更新邮件配置请求
+message UpdateEmailConfigRequest {
+  string id = 1;
+  string name = 2;
+  string host_url = 3;
+  string smtp_server = 4;
+  int32 smtp_port = 5;
+  string smtp_user = 6;
+  string smtp_pass = 7;
+  optional bool enable_ssl = 8;
+  optional bool enabled = 9;
+  string description = 10;
+}
+
+// 更新邮件配置响应
+message UpdateEmailConfigResponse {
+  common.ResponseHeader header = 1;
+  EmailConfig email_config = 2;
+}
+
+// 删除邮件配置请求
+message DeleteEmailConfigRequest {
+  string id = 1;
+}
+
+// 删除邮件配置响应
+message DeleteEmailConfigResponse {
+  common.ResponseHeader header = 1;
+}
+
+// 获取邮件配置详情请求
+message GetEmailConfigRequest {
+  string id = 1;
+}
+
+// 获取邮件配置详情响应
+message GetEmailConfigResponse {
+  common.ResponseHeader header = 1;
+  EmailConfig email_config = 2;
+}
+
+// 查询邮件配置列表请求
+message ListEmailConfigsRequest {
+  string id = 1;
+  string name = 2;
+  optional bool enabled = 3;
+  common.PaginationRequest pagination = 4;
+}
+
+// 查询邮件配置列表响应
+message ListEmailConfigsResponse {
+  common.ResponseHeader header = 1;
+  repeated EmailConfig email_configs = 2;
+  common.PaginationResponse pagination = 3;
+}
+
+// 更新邮件配置状态请求
+message UpdateEmailConfigStatusRequest {
+  string id = 1;
+  bool enabled = 2;
+}
+
+// 更新邮件配置状态响应
+message UpdateEmailConfigStatusResponse {
+  common.ResponseHeader header = 1;
+  bool enabled = 2;
+}
+
+// ========== 邮件发送记录相关消息 ==========
+
+// 邮件发送记录
+message EmailSendRecord {
+  string id = 1;
+  string user_id = 2;
+  string email = 3;
+  string type = 4;
+  string template_type = 5;
+  string subject = 6;
+  string message_id = 7;
+  string status = 8;
+  string error_msg = 9;
+  int64 created_at = 10;
+}
+
+// 获取发送记录详情请求
+message GetEmailSendRecordRequest {
+  string id = 1;
+}
+
+// 获取发送记录详情响应
+message GetEmailSendRecordResponse {
+  common.ResponseHeader header = 1;
+  EmailSendRecord record = 2;
+}
+
+// 查询发送记录列表请求
+message ListEmailSendRecordsRequest {
+  string user_id = 1;
+  string status = 2;
+  common.PaginationRequest pagination = 3;
+}
+
+// 查询发送记录列表响应
+message ListEmailSendRecordsResponse {
+  common.ResponseHeader header = 1;
+  repeated EmailSendRecord records = 2;
+  common.PaginationResponse pagination = 3;
+}
+
+// 获取系统机器人请求
+message GetSystemServiceRequest {
+}
+
+// 获取系统机器人响应
+message GetSystemServiceResponse {
+  common.ResponseHeader header = 1;
+  CustomerService customer_service = 2;
+}
+
+// 发送系统消息请求
+message SendSystemMsgRequest {
+  string message = 1;                     // 要发送的系统消息内容（直接发送时使用）
+  string template_type = 2;               // 模板类型（使用模板发送时使用）
+  map<string, string> variables = 3;      // 模板变量（用于替换占位符）
+  string type = 4;                        // 消息类型：system(系统机器人)/customer(客服机器人)
+  string bot_id = 5;                      // 机器人ID
+}
+
+// 发送系统消息响应
+message SendSystemMsgResponse {
+  common.ResponseHeader header = 1;
+  string task_id = 2;  // 异步任务ID
+}

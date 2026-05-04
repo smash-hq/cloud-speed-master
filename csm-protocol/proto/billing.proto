@@ -1,0 +1,901 @@
+syntax = "proto3";
+
+package csm.billing;
+
+option go_package = "csm-protocol/pb";
+
+import "common.proto";
+
+// 计费服务 - 基于订单的完整计费系统
+service BillingService {
+  // ========== 余额查询 ==========
+
+  // GetBalance 查询用户余额
+  rpc GetBalance(GetBalanceRequest) returns (GetBalanceResponse);
+
+  // InitUserBalance 初始化用户余额账户（用户注册时调用）
+  rpc InitUserBalance(InitUserBalanceRequest) returns (InitUserBalanceResponse);
+
+  // GetBalanceDetail 查询余额详情（包含统计信息）
+  rpc GetBalanceDetail(GetBalanceDetailRequest) returns (GetBalanceDetailResponse);
+
+  // ========== 订单管理 ==========
+
+  // CreateOrder 创建订单（支持充值、商品、退款等类型）
+  rpc CreateOrder(CreateOrderRequest) returns (CreateOrderResponse);
+
+  // PayOrder 支付/完成订单（支持余额支付和第三方支付）
+  rpc PayOrder(PayOrderRequest) returns (PayOrderResponse);
+
+  // CancelOrder 取消订单（仅待支付状态）
+  rpc CancelOrder(CancelOrderRequest) returns (CancelOrderResponse);
+
+  // RefundOrder 申请退款（用户发起，状态变为 refunding，等待管理员确认）
+  rpc RefundOrder(RefundOrderRequest) returns (RefundOrderResponse);
+
+  // GetOrder 查询单个订单
+  rpc GetOrder(GetOrderRequest) returns (GetOrderResponse);
+
+  // ListOrders 查询订单列表（支持分页和筛选）
+  rpc ListOrders(ListOrdersRequest) returns (ListOrdersResponse);
+
+  // ========== 扣款管理 ==========
+
+  // CreateDeduction 创建扣款记录（实时扣费）
+  rpc CreateDeduction(CreateDeductionRequest) returns (CreateDeductionResponse);
+
+  // ListDeductions 查询扣款记录
+  rpc ListDeductions(ListDeductionsRequest) returns (ListDeductionsResponse);
+
+  // ========== 交易流水 ==========
+
+  // ListTransactions 查询交易流水
+  rpc ListTransactions(ListTransactionsRequest) returns (ListTransactionsResponse);
+
+  // ========== 管理员接口 ==========
+
+  // AdminGetUserBalance 管理员查看任意用户余额
+  rpc AdminGetUserBalance(AdminGetUserBalanceRequest) returns (AdminGetUserBalanceResponse);
+
+  // AdminListBalance 管理员查看所有用户余额列表
+  rpc AdminListBalance(AdminListBalanceRequest) returns (AdminListBalanceResponse);
+
+  // GetCreditInsufficientUsers 获取信用额度不足的用户列表（用于定时任务发送通知）
+  rpc GetCreditInsufficientUsers(GetCreditInsufficientUsersRequest) returns (GetCreditInsufficientUsersResponse);
+
+  // AdminAddBalance 管理员给用户加余额（系统充值）
+  rpc AdminAddBalance(AdminAddBalanceRequest) returns (AdminAddBalanceResponse);
+
+  // AdminDeductBalance 管理员扣款（系统扣费）
+  rpc AdminDeductBalance(AdminDeductBalanceRequest) returns (AdminDeductBalanceResponse);
+
+  // AdminUpdateCreditConfig 管理员调整用户信用额度和告警阈值
+  rpc AdminUpdateCreditConfig(AdminUpdateCreditConfigRequest) returns (AdminUpdateCreditConfigResponse);
+
+  // AdminListTransactions 管理员查看交易流水（支持按用户筛选）
+  rpc AdminListTransactions(AdminListTransactionsRequest) returns (AdminListTransactionsResponse);
+
+  // GetPlatformRevenueYearOverYear 获取平台收入同比
+  rpc GetPlatformRevenueYearOverYear(GetPlatformRevenueYearOverYearRequest) returns (GetPlatformRevenueYearOverYearResponse);
+
+  // GetPlatformRevenuePeriodOverPeriod 获取平台收入环比
+  rpc GetPlatformRevenuePeriodOverPeriod(GetPlatformRevenuePeriodOverPeriodRequest) returns (GetPlatformRevenuePeriodOverPeriodResponse);
+
+  // GetPlatformRevenueTrend 获取平台收入趋势
+  rpc GetPlatformRevenueTrend(GetPlatformRevenueTrendRequest) returns (GetPlatformRevenueTrendResponse);
+
+  // ConfirmRefund 管理员确认退款（执行真正的退款）
+  rpc ConfirmRefund(ConfirmRefundRequest) returns (ConfirmRefundResponse);
+
+  // RejectRefund 管理员拒绝退款
+  rpc RejectRefund(RejectRefundRequest) returns (RejectRefundResponse);
+
+  // ListRefundRecords 管理员查询退款记录列表
+  rpc ListRefundRecords(ListRefundRecordsRequest) returns (ListRefundRecordsResponse);
+
+  // ========== 提现接口 ==========
+
+  // CreateWithdrawal 用户发起提现申请
+  rpc CreateWithdrawal(CreateWithdrawalRequest) returns (CreateWithdrawalResponse);
+
+  // ListWithdrawals 用户查询自己的提现记录列表
+  rpc ListWithdrawals(ListWithdrawalsRequest) returns (ListWithdrawalsResponse);
+
+  // AdminListWithdrawals 管理员查询所有用户提现记录列表
+  rpc AdminListWithdrawals(AdminListWithdrawalsRequest) returns (AdminListWithdrawalsResponse);
+
+  // AdminProcessWithdrawal 管理员处理提现申请（确认/拒绝）
+  rpc AdminProcessWithdrawal(AdminProcessWithdrawalRequest) returns (AdminProcessWithdrawalResponse);
+
+  // ========== 套餐管理 ==========
+
+  // ListPlans 查询所有上架的套餐
+  rpc ListPlans(ListPlansRequest) returns (ListPlansResponse);
+
+  // GetPlan 获取套餐详情
+  rpc GetPlan(GetPlanRequest) returns (GetPlanResponse);
+
+  // GetUserPlan 查询用户当前生效的套餐
+  rpc GetUserPlan(GetUserPlanRequest) returns (GetUserPlanResponse);
+
+  // SubscribePlan 用户开通套餐
+  rpc SubscribePlan(SubscribePlanRequest) returns (SubscribePlanResponse);
+
+  // RenewPlan 用户续费套餐
+  rpc RenewPlan(RenewPlanRequest) returns (RenewPlanResponse);
+
+  // AdminListPlans 管理员查询所有套餐（含下架）
+  rpc AdminListPlans(AdminListPlansRequest) returns (AdminListPlansResponse);
+
+  // AdminCreatePlan 管理员创建套餐
+  rpc AdminCreatePlan(AdminCreatePlanRequest) returns (AdminCreatePlanResponse);
+
+  // AdminUpdatePlan 管理员更新套餐
+  rpc AdminUpdatePlan(AdminUpdatePlanRequest) returns (AdminUpdatePlanResponse);
+
+  // AdminTogglePlanStatus 管理员切换套餐上架/下架
+  rpc AdminTogglePlanStatus(AdminTogglePlanStatusRequest) returns (AdminTogglePlanStatusResponse);
+
+  // AdminListUserPlans 管理员查询所有用户开通的套餐
+  rpc AdminListUserPlans(AdminListUserPlansRequest) returns (AdminListUserPlansResponse);
+
+  // AdminTrialPlan 管理员给用户开通试用套餐（不扣费）
+  rpc AdminTrialPlan(AdminTrialPlanRequest) returns (AdminTrialPlanResponse);
+
+  // AdminCancelPlan 管理员取消用户套餐（关闭试用或停用套餐）
+  rpc AdminCancelPlan(AdminCancelPlanRequest) returns (AdminCancelPlanResponse);
+}
+
+// ========== 基础消息定义 ==========
+
+// Balance 账户余额
+message Balance {
+  string user_id = 1;              // 用户 ID (UUID)
+  int64 balance = 2;               // 可用余额（分）
+  int64 frozen_balance = 3;        // 冻结余额（分）
+  string currency = 4;             // 货币类型：CNY/USD
+  int64 credit_limit = 5;          // 信用额度（分）
+  int64 consumed_credit = 6;       // 已消耗信用额度（分）
+  int64 available_funds = 7;       // 可用资金（余额+剩余信用额度）
+  int64 alert_threshold = 8;       // 警戒线阈值（分）
+  int32 account_status = 9;        // 账户状态：0-正常 1-余额预警 2-信用预警 3-逾期停用
+}
+
+// Order 订单信息
+message Order {
+  string id = 1;                   // 订单 ID (UUID)
+  string user_id = 2;              // 用户 ID (UUID)
+  string order_no = 3;             // 订单号
+  int64 amount = 4;                // 金额（分）
+  string status = 5;               // pending/paid/cancelled/refunding/refunded
+  string description = 6;           // 订单描述
+  int64 created_at = 7;            // 创建时间戳
+  int64 paid_at = 8;              // 支付时间戳
+  string order_type = 9;           // recharge/product/refund
+  string product_type = 10;        // 产品类型：compute/storage/network
+  string product_id = 11;           // 产品 ID（UUID）
+  int64 expired_at = 12;           // 过期时间戳
+}
+
+// Transaction 交易流水
+message Transaction {
+  string id = 1;                   // 交易 ID (UUID)
+  string user_id = 2;              // 用户 ID (UUID)
+  int64 amount = 3;                // 金额（正数收入，负数支出）
+  string type = 4;                 // recharge/deduction/refund/transfer
+  string business_type = 5;        // 业务类型
+  string order_no = 6;             // 关联订单号
+  string description = 7;          // 交易描述
+  int64 balance_before = 8;        // 交易前余额
+  int64 balance_after = 9;         // 交易后余额
+  int32 status = 10;               // 0:处理中 1:成功 2:失败
+  int64 created_at = 11;           // 创建时间戳
+}
+
+// DeductionRecord 扣款记录
+message DeductionRecord {
+  string id = 1;                   // 扣款 ID (UUID)
+  string user_id = 2;              // 用户 ID (UUID)
+  int64 amount = 3;                // 扣款金额（分）
+  string business_type = 4;        // compute/storage/network
+  string resource_id = 5;          // 关联资源 ID
+  string order_no = 6;             // 关联订单号
+  string description = 7;          // 扣款描述
+  int32 status = 8;                // 0:处理中 1:成功 2:失败
+  int64 created_at = 9;            // 创建时间戳
+  int64 finished_at = 10;          // 完成时间戳
+}
+
+// BalanceDetail 余额详情
+message BalanceDetail {
+  Balance balance = 1;                     // 当前余额
+  int64 total_recharge = 2;                // 累计充值
+  int64 total_consumption = 3;             // 累计消费
+  int64 today_consumption = 4;             // 今日消费
+  int64 month_consumption = 5;             // 本月消费
+  repeated Transaction recent_transactions = 6;  // 最近 10 条交易
+}
+
+// ========== 余额相关请求/响应 ==========
+
+message GetBalanceRequest {
+  string user_id = 1;              // 用户 ID (从 gRPC context 获取时可省略)
+}
+
+message GetBalanceResponse {
+  common.ResponseHeader header = 1;
+  Balance balance = 2;
+}
+
+message GetBalanceDetailRequest {
+  string user_id = 1;              // 用户 ID (从 gRPC context 获取时可省略)
+}
+
+message GetBalanceDetailResponse {
+  common.ResponseHeader header = 1;
+  BalanceDetail detail = 2;
+}
+
+// InitUserBalance 初始化用户余额账户请求（用户注册时调用）
+message InitUserBalanceRequest {
+  string user_id = 1;              // 用户 ID (UUID)
+  int64 credit_limit = 2;          // 信用额度（分），默认 100000 (1000元)
+  int64 alert_threshold = 3;       // 警戒线阈值（分），默认 -1000 (-10元)
+  string request_id = 4;           // 请求 ID
+}
+
+// InitUserBalance 初始化用户余额账户响应
+message InitUserBalanceResponse {
+  common.ResponseHeader header = 1;
+  Balance balance = 2;             // 初始化后的余额信息
+}
+
+// ========== 订单相关请求/响应 ==========
+
+message CreateOrderRequest {
+  string user_id = 1;              // 用户 ID (从 gRPC context 获取时可省略)
+  int64 amount = 2;                // 订单金额（分）
+  string order_type = 3;           // recharge/product/refund
+  string product_type = 4;         // 产品类型
+  int64 product_id = 5;            // 产品 ID
+  string description = 6;          // 订单描述
+  string external_id = 7;          // 外部幂等 ID（可选）
+  int64 expired_at = 8;            // 过期时间戳（可选，默认 30 分钟）
+  map<string, string> meta_data = 9;  // 扩展元数据
+}
+
+message CreateOrderResponse {
+  common.ResponseHeader header = 1;
+  Order order = 2;
+}
+
+message PayOrderRequest {
+  string user_id = 1;              // 用户 ID (从 gRPC context 获取时可省略)
+  string order_no = 2;             // 订单号
+  string payment_method = 3;       // balance/alipay/wechat/bank_transfer
+  string transaction_no = 4;       // 第三方交易号（第三方支付时必填）
+}
+
+message PayOrderResponse {
+  common.ResponseHeader header = 1;
+  Order order = 2;
+  Balance balance = 3;
+}
+
+message CancelOrderRequest {
+  string user_id = 1;              // 用户 ID (从 gRPC context 获取时可省略)
+  string order_no = 2;             // 订单号
+  string description = 3;          // 取消原因（可选）
+}
+
+message CancelOrderResponse {
+  common.ResponseHeader header = 1;
+  Order order = 2;
+}
+
+message RefundOrderRequest {
+  string user_id = 1;              // 用户 ID (从 gRPC context 获取时可省略)
+  string order_no = 2;             // 原订单号
+  int64 refund_amount = 3;         // 退款金额（分，默认全额退款）
+  string description = 4;          // 退款原因
+  string external_id = 5;          // 外部幂等 ID（可选）
+}
+
+message RefundOrderResponse {
+  common.ResponseHeader header = 1;
+  Order order = 2;
+  RefundRecord refund_record = 3;
+  Balance balance = 4;
+}
+
+message GetOrderRequest {
+  string user_id = 1;              // 用户 ID (从 gRPC context 获取时可省略)
+  string order_no = 2;             // 订单号（与 order_id 二选一）
+  string order_id = 3;             // 订单 ID（与 order_no 二选一）
+}
+
+message GetOrderResponse {
+  common.ResponseHeader header = 1;
+  Order order = 2;
+}
+
+message ListOrdersRequest {
+  string user_id = 1;              // 用户 ID (从 gRPC context 获取时可省略)
+  common.PaginationRequest pagination = 2;
+  string status = 3;               // pending/paid/cancelled/refunded
+  string order_type = 4;           // recharge/product/refund
+  common.TimeRange time_range = 5; // 按创建时间筛选
+}
+
+message ListOrdersResponse {
+  common.ResponseHeader header = 1;
+  repeated Order orders = 2;
+  common.PaginationResponse pagination = 3;
+}
+
+// ========== 扣款相关请求/响应 ==========
+
+message CreateDeductionRequest {
+  string user_id = 1;              // 用户 ID (从 gRPC context 获取时可省略)
+  int64 amount = 2;                // 扣款金额（分）
+  string business_type = 3;        // compute/storage/network
+  string resource_id = 4;          // 关联资源 ID
+  string order_no = 5;             // 关联订单号（可选）
+  string description = 6;          // 扣款描述
+  string transaction_no = 7;       // 交易流水号（可选）
+}
+
+message CreateDeductionResponse {
+  common.ResponseHeader header = 1;
+  DeductionRecord deduction = 2;
+  Balance balance = 3;
+}
+
+message ListDeductionsRequest {
+  string user_id = 1;              // 用户 ID (从 gRPC context 获取时可省略)
+  common.PaginationRequest pagination = 2;
+  string business_type = 3;        // 业务类型筛选
+  int32 status = 4;                // 状态筛选
+  common.TimeRange time_range = 5; // 时间范围
+}
+
+message ListDeductionsResponse {
+  common.ResponseHeader header = 1;
+  repeated DeductionRecord deductions = 2;
+  common.PaginationResponse pagination = 3;
+}
+
+// ========== 交易流水相关请求/响应 ==========
+
+message ListTransactionsRequest {
+  string user_id = 1;              // 用户 ID (从 gRPC context 获取时可省略)
+  common.PaginationRequest pagination = 2;
+  string type = 3;                 // recharge/deduction/refund/transfer
+  int32 status = 4;                // 状态筛选
+  common.TimeRange time_range = 5; // 时间范围
+}
+
+message ListTransactionsResponse {
+  common.ResponseHeader header = 1;
+  repeated Transaction transactions = 2;
+  common.PaginationResponse pagination = 3;
+}
+
+// ========== 退款记录 ==========
+
+message RefundRecord {
+  string id = 1;                   // 退款 ID (UUID)
+  string user_id = 2;              // 用户 ID (UUID)
+  string order_id = 3;             // 原订单 ID (UUID)
+  string order_no = 4;             // 原订单号
+  int64 refund_amount = 5;         // 退款金额（分）
+  string description = 6;          // 退款原因
+  int32 status = 7;                // 0:处理中 1:成功 2:失败
+  int64 created_at = 8;            // 创建时间戳
+  int64 processed_at = 9;          // 处理时间戳
+}
+
+// ========== 管理员接口相关请求/响应 ==========
+
+// 管理员查看任意用户余额请求
+message AdminGetUserBalanceRequest {
+  string user_id = 1;              // 目标用户 ID (UUID)
+  string request_id = 2;           // 请求 ID
+}
+
+// 管理员查看任意用户余额响应
+message AdminGetUserBalanceResponse {
+  common.ResponseHeader header = 1;
+  Balance balance = 2;
+}
+
+// 管理员查看所有用户余额列表请求
+message AdminListBalanceRequest {
+  common.PaginationRequest pagination = 1;
+  string request_id = 2;
+  repeated string user_ids = 3;  // 可选，按用户ID列表筛选（支持批量查询）
+  bool insufficient_balance = 4; // 可选，筛选余额不足的用户（余额 <= 0）
+}
+
+// 管理员查看所有用户余额列表响应
+message AdminListBalanceResponse {
+  common.ResponseHeader header = 1;
+  repeated UserBalanceInfo balances = 2;
+  common.PaginationResponse pagination = 3;
+}
+
+// 用户余额信息
+message UserBalanceInfo {
+  string user_id = 1;              // 用户 ID (UUID)
+  int64 balance = 2;               // 可用余额（分）
+  int64 frozen_balance = 3;        // 冻结余额（分）
+  string currency = 4;             // 货币类型：CNY/USD
+  int64 credit_limit = 5;          // 信用额度（分）
+  int64 consumed_credit = 6;       // 已消耗信用额度（分）
+  int64 available_funds = 7;       // 可用资金（分）
+  int64 alert_threshold = 8;       // 提醒阈值（分）
+  int32 account_status = 9;        // 账户状态
+  int64 created_at = 10;            // 创建时间戳
+  int64 updated_at = 11;           // 更新时间戳
+}
+
+// 信用额度不足用户信息（简化版，用于通知）
+message CreditInsufficientUser {
+  string user_id = 1;              // 用户 ID (UUID)
+  int64 balance = 2;               // 可用余额（分）
+  int64 available_funds = 3;       // 可用资金（分）
+  int64 credit_limit = 4;          // 信用额度（分）
+  int64 consumed_credit = 5;       // 已消耗信用额度（分）
+  int32 account_status = 6;        // 账户状态
+}
+
+// 获取信用额度不足用户请求
+message GetCreditInsufficientUsersRequest {
+  int32 page = 1;                  // 页码，默认 1
+  int32 page_size = 2;             // 每页数量，默认 100，最大 500
+}
+
+// 获取信用额度不足用户响应
+message GetCreditInsufficientUsersResponse {
+  common.ResponseHeader header = 1;
+  repeated CreditInsufficientUser users = 2;
+  common.PaginationResponse pagination = 3;
+}
+
+// 管理员给用户加余额请求（系统充值）
+message AdminAddBalanceRequest {
+  string user_id = 1;              // 目标用户 ID (UUID)
+  int64 amount = 2;                // 充值金额（分）
+  string external_id = 3;          // 外部订单号（可选，用于幂等性）
+  string description = 4;          // 充值说明
+  string request_id = 5;           // 请求 ID
+}
+
+// 管理员给用户加余额响应
+message AdminAddBalanceResponse {
+  common.ResponseHeader header = 1;
+  Order order = 2;                 // 创建的订单
+  Balance balance = 3;             // 充值后的余额
+}
+
+// 管理员扣款请求（系统扣费）
+message AdminDeductBalanceRequest {
+  string user_id = 1;              // 目标用户 ID (UUID)
+  int64 amount = 2;                // 扣款金额（分）
+  string order_no = 3;             // 订单号（可选）
+  string description = 4;          // 扣款说明
+  string request_id = 5;           // 请求 ID
+}
+
+// 管理员扣款响应
+message AdminDeductBalanceResponse {
+  common.ResponseHeader header = 1;
+  Order order = 2;                 // 创建的订单
+  Balance balance = 3;             // 扣款后的余额
+}
+
+// 管理员调整用户信用额度和告警阈值请求
+message AdminUpdateCreditConfigRequest {
+  string user_id = 1;              // 目标用户 ID (UUID)
+  int64 credit_limit = 2;          // 信用额度（分），0 表示不修改
+  int64 alert_threshold = 3;       // 警戒线阈值（分），0 表示不修改
+  string request_id = 4;           // 请求 ID
+}
+
+// 管理员调整用户信用额度和告警阈值响应
+message AdminUpdateCreditConfigResponse {
+  common.ResponseHeader header = 1;
+  Balance balance = 2;             // 更新后的余额信息
+}
+
+// 管理员查看交易流水请求（支持按用户筛选）
+message AdminListTransactionsRequest {
+  string user_id = 1;              // 可选，指定用户则只查询该用户
+  common.PaginationRequest pagination = 2;
+  string type = 3;                 // 交易类型筛选
+  int32 status = 4;                // 状态筛选
+  common.TimeRange time_range = 5; // 时间范围
+  string request_id = 6;
+}
+
+// 管理员查看交易流水响应
+message AdminListTransactionsResponse {
+  common.ResponseHeader header = 1;
+  repeated Transaction transactions = 2;
+  common.PaginationResponse pagination = 3;
+}
+
+// 获取平台收入同比请求
+message GetPlatformRevenueYearOverYearRequest {
+  string period = 1;               // week/month，默认 month
+  string request_id = 2;
+}
+
+// 平台收入趋势点
+message RevenueTrendPoint {
+  string date = 1;                 // 日期：YYYY-MM-DD
+  int64 revenue = 2;               // 当日收入（分）
+}
+
+// 平台收入同比
+message PlatformRevenueYearOverYear {
+  string period = 1;                       // week/month
+  int64 current_revenue = 2;               // 当前周期收入（分）
+  int64 last_year_revenue = 3;             // 去年同期收入（分）
+  double year_over_year_percent = 4;       // 同比百分比
+}
+
+// 获取平台收入同比响应
+message GetPlatformRevenueYearOverYearResponse {
+  common.ResponseHeader header = 1;
+  PlatformRevenueYearOverYear statistics = 2;
+}
+
+// 获取平台收入环比请求
+message GetPlatformRevenuePeriodOverPeriodRequest {
+  string period = 1;               // week/month，默认 month
+  string request_id = 2;
+}
+
+// 平台收入环比
+message PlatformRevenuePeriodOverPeriod {
+  string period = 1;                       // week/month
+  int64 current_revenue = 2;               // 当前周期收入（分）
+  int64 previous_revenue = 3;              // 上一个周期收入（分）
+  double period_over_period_percent = 4;   // 环比百分比
+}
+
+// 获取平台收入环比响应
+message GetPlatformRevenuePeriodOverPeriodResponse {
+  common.ResponseHeader header = 1;
+  PlatformRevenuePeriodOverPeriod statistics = 2;
+}
+
+// 获取平台收入趋势请求
+message GetPlatformRevenueTrendRequest {
+  string period = 1;               // week/month，默认 month
+  string request_id = 2;
+}
+
+// 平台收入趋势
+message PlatformRevenueTrend {
+  string period = 1;                       // week/month
+  repeated RevenueTrendPoint trend = 2;    // 近一周/一月趋势
+}
+
+// 获取平台收入趋势响应
+message GetPlatformRevenueTrendResponse {
+  common.ResponseHeader header = 1;
+  PlatformRevenueTrend statistics = 2;
+}
+
+// 管理员确认退款请求
+message ConfirmRefundRequest {
+  string refund_id = 1;               // 退款记录 ID (UUID)
+}
+
+// 管理员确认退款响应
+message ConfirmRefundResponse {
+  common.ResponseHeader header = 1;
+  Order order = 2;                     // 更新后的订单
+  RefundRecord refund_record = 3;     // 更新后的退款记录
+  Balance balance = 4;               // 用户最新余额
+}
+
+// 管理员拒绝退款请求
+message RejectRefundRequest {
+  string refund_id = 1;               // 退款记录 ID (UUID)
+  string reason = 2;                   // 拒绝原因
+}
+
+// 管理员拒绝退款响应
+message RejectRefundResponse {
+  common.ResponseHeader header = 1;
+  RefundRecord refund_record = 2;      // 更新后的退款记录
+}
+
+// 管理员查询退款记录列表请求
+message ListRefundRecordsRequest {
+  common.PaginationRequest pagination = 1;
+  string user_id = 2;                  // 可选，指定用户则只查询该用户的退款记录
+  int32 status = 3;                    // 可选，退款状态筛选：0-待处理，1-已处理，2-已拒绝
+  common.TimeRange time_range = 4;     // 可选，时间范围筛选
+  string request_id = 5;
+}
+
+// 管理员查询退款记录列表响应
+message ListRefundRecordsResponse {
+  common.ResponseHeader header = 1;
+  repeated RefundRecord refund_records = 2;  // 退款记录列表
+  common.PaginationResponse pagination = 3;
+}
+
+// ========== 提现相关定义 ==========
+
+// WithdrawalRecord 提现记录
+message WithdrawalRecord {
+  string id = 1;                   // 提现 ID (UUID)
+  string user_id = 2;              // 用户 ID (UUID)
+  int64 amount = 3;                // 提现金额（分）
+  string payment_method = 4;       // 提现方式：alipay/wechat/bank_transfer
+  string account_info = 5;         // 收款账户信息（JSON格式）
+  int32 status = 6;                // 0:处理中 1:已完成 2:已拒绝
+  string description = 7;          // 提现说明
+  string reject_reason = 8;        // 拒绝原因（被拒绝时）
+  int64 created_at = 9;            // 创建时间戳
+  int64 processed_at = 10;         // 处理时间戳
+}
+
+// 用户发起提现请求
+message CreateWithdrawalRequest {
+  string user_id = 1;              // 用户 ID (从 gRPC context 获取时可省略)
+  int64 amount = 2;                // 提现金额（分）
+  string payment_method = 3;       // 提现方式：alipay/wechat/bank_transfer
+  string account_info = 4;         // 收款账户信息（JSON格式）
+  string description = 5;          // 提现说明（可选）
+}
+
+// 用户发起提现响应
+message CreateWithdrawalResponse {
+  common.ResponseHeader header = 1;
+  WithdrawalRecord withdrawal = 2;
+  Balance balance = 3;             // 提现后余额
+}
+
+// 用户查询提现记录请求
+message ListWithdrawalsRequest {
+  string user_id = 1;              // 用户 ID (从 gRPC context 获取时可省略)
+  common.PaginationRequest pagination = 2;
+  int32 status = 3;                // 可选，状态筛选
+  common.TimeRange time_range = 4; // 可选，时间范围
+}
+
+// 用户查询提现记录响应
+message ListWithdrawalsResponse {
+  common.ResponseHeader header = 1;
+  repeated WithdrawalRecord withdrawals = 2;
+  common.PaginationResponse pagination = 3;
+}
+
+// 管理员查询提现记录请求
+message AdminListWithdrawalsRequest {
+  common.PaginationRequest pagination = 1;
+  string user_id = 2;              // 可选，指定用户则只查询该用户
+  int32 status = 3;                // 可选，状态筛选
+  common.TimeRange time_range = 4; // 可选，时间范围
+  string request_id = 5;
+}
+
+// 管理员查询提现记录响应
+message AdminListWithdrawalsResponse {
+  common.ResponseHeader header = 1;
+  repeated WithdrawalRecord withdrawals = 2;
+  common.PaginationResponse pagination = 3;
+}
+
+// 管理员处理提现请求
+message AdminProcessWithdrawalRequest {
+  string withdrawal_id = 1;        // 提现记录 ID (UUID)
+  bool approved = 2;               // true: 批准, false: 拒绝
+  string reason = 3;               // 拒绝原因（拒绝时必填）
+}
+
+// 管理员处理提现响应
+message AdminProcessWithdrawalResponse {
+  common.ResponseHeader header = 1;
+  WithdrawalRecord withdrawal = 2;
+  Balance balance = 3;             // 用户最新余额
+}
+
+// ========== 套餐管理相关定义 ==========
+
+// PlanSourceType 套餐来源类型
+enum PlanSourceType {
+  PLAN_SOURCE_TYPE_TRIAL = 0;     // 试用（管理员开通）
+  PLAN_SOURCE_TYPE_PURCHASED = 1; // 购买（用户订阅/续费）
+}
+
+// Plan 套餐信息
+message Plan {
+  string id = 1;                   // 套餐 ID (UUID)
+  string name = 2;                 // 套餐名称
+  string description = 3;          // 套餐描述
+  string details = 4;              // 套餐详情（JSON）
+  int64 price = 5;                 // 价格（分/月）
+  int32 billing_cycle = 6;         // 计费周期（月）
+  int32 status = 7;                // 0-下架 1-上架
+}
+
+// UserPlan 用户套餐信息
+message UserPlan {
+  string id = 1;                   // 用户套餐 ID (UUID)
+  string user_id = 2;              // 用户 ID (UUID)
+  string plan_id = 3;              // 套餐 ID (UUID)
+  string plan_name = 4;            // 套餐名称
+  string started_at = 5;           // 开通日期 (yyyy-MM-dd)
+  string expire_at = 6;            // 到期日期 (yyyy-MM-dd)
+  int32 status = 7;                // 0-过期 1-生效中
+  string created_at = 8;           // 创建时间
+  int64 price = 9;                 // 资费标准（分/月）
+  int64 total_paid = 10;           // 用户已付费用（分）
+  PlanSourceType source_type = 11; // 来源类型
+}
+
+// 查询上架套餐请求
+message ListPlansRequest {
+  string request_id = 1;
+}
+
+// 查询上架套餐响应
+message ListPlansResponse {
+  common.ResponseHeader header = 1;
+  repeated Plan plans = 2;
+}
+
+// 获取套餐详情请求
+message GetPlanRequest {
+  string plan_id = 1;
+}
+
+// 获取套餐详情响应
+message GetPlanResponse {
+  common.ResponseHeader header = 1;
+  Plan plan = 2;
+}
+
+// 查询用户套餐请求
+message GetUserPlanRequest {
+  string user_id = 1;
+}
+
+// 查询用户套餐响应
+message GetUserPlanResponse {
+  common.ResponseHeader header = 1;
+  UserPlan user_plan = 2;
+}
+
+// 用户开通套餐请求
+message SubscribePlanRequest {
+  string user_id = 1;
+  string plan_id = 2;
+  int32 months = 3;                // 开通月数
+}
+
+// 用户开通套餐响应
+message SubscribePlanResponse {
+  common.ResponseHeader header = 1;
+  UserPlan user_plan = 2;
+  Balance balance = 3;
+  Order order = 4;
+}
+
+// 用户续费套餐请求
+message RenewPlanRequest {
+  string user_id = 1;
+  int32 months = 2;                // 续费月数
+}
+
+// 用户续费套餐响应
+message RenewPlanResponse {
+  common.ResponseHeader header = 1;
+  UserPlan user_plan = 2;
+  Balance balance = 3;
+  Order order = 4;
+}
+
+// 管理员查询所有套餐请求
+message AdminListPlansRequest {
+  string request_id = 1;
+}
+
+// 管理员查询所有套餐响应
+message AdminListPlansResponse {
+  common.ResponseHeader header = 1;
+  repeated Plan plans = 2;
+}
+
+// 管理员创建套餐请求
+message AdminCreatePlanRequest {
+  string name = 1;
+  string description = 2;
+  string details = 3;
+  int64 price = 4;
+  int32 billing_cycle = 5;
+  int32 status = 6;                // 0-下架 1-上架，默认 1
+  string request_id = 7;
+}
+
+// 管理员创建套餐响应
+message AdminCreatePlanResponse {
+  common.ResponseHeader header = 1;
+  Plan plan = 2;
+}
+
+// 管理员更新套餐请求
+message AdminUpdatePlanRequest {
+  string id = 1;
+  string name = 2;
+  string description = 3;
+  string details = 4;
+  int64 price = 5;
+  int64 billing_cycle = 6;
+  string request_id = 7;
+}
+
+// 管理员更新套餐响应
+message AdminUpdatePlanResponse {
+  common.ResponseHeader header = 1;
+  Plan plan = 2;
+}
+
+// 管理员切换套餐状态请求
+message AdminTogglePlanStatusRequest {
+  string id = 1;
+  int32 status = 2;                // 0-下架 1-上架
+  string request_id = 3;
+}
+
+// 管理员切换套餐状态响应
+message AdminTogglePlanStatusResponse {
+  common.ResponseHeader header = 1;
+}
+
+// 管理员查询所有用户套餐请求
+message AdminListUserPlansRequest {
+  common.PaginationRequest pagination = 1;
+  string request_id = 2;
+  repeated string user_ids = 3;        // 可选，按用户ID列表筛选
+}
+
+// 管理员查询所有用户套餐响应
+message AdminListUserPlansResponse {
+  common.PaginationResponse pagination = 1;
+  common.ResponseHeader header = 2;
+  repeated UserPlan user_plans = 3;
+}
+
+// 管理员开通试用套餐请求
+message AdminTrialPlanRequest {
+  string user_id = 1;
+  string plan_id = 2;
+  string started_at = 3;           // 可选，开通日期 (yyyy-MM-dd)，不传则当天
+  string expire_at = 4;            // 可选，到期日期 (yyyy-MM-dd)，不传则默认1个月后
+  string request_id = 5;
+}
+
+// 管理员开通试用套餐响应
+message AdminTrialPlanResponse {
+  common.ResponseHeader header = 1;
+  UserPlan user_plan = 2;
+}
+
+// 管理员取消用户套餐请求
+message AdminCancelPlanRequest {
+  string user_id = 1;              // 用户 ID (UUID)
+  string request_id = 2;
+}
+
+// 管理员取消用户套餐响应
+message AdminCancelPlanResponse {
+  common.ResponseHeader header = 1;
+}

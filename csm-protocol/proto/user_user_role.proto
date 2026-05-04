@@ -1,0 +1,66 @@
+syntax = "proto3";
+
+package csm.user;
+
+option go_package = "csm-protocol/pb";
+
+import "user_role.proto";
+
+// 用户角色关联服务
+service UserRoleService {
+  // 为用户批量添加角色
+  rpc AddUserRole(AddUserRoleRequest) returns (AddUserRoleResponse);
+  // 移除用户某个角色
+  rpc RemoveUserRole(RemoveUserRoleRequest) returns (RemoveUserRoleResponse);
+  // 获取用户拥有的角色列表（返回关联记录）
+  rpc GetUserRoles(GetUserRolesRequest) returns (GetUserRolesResponse);
+  // 修改用户某条角色关联记录的角色
+  rpc UpdateUserRole(UpdateUserRoleRequest) returns (UpdateUserRoleResponse);
+}
+
+// 用户角色关联记录
+message UserRoleRecord {
+  string id         = 1;
+  string user_id    = 2;
+  string role_id    = 3;
+  string created_at = 4;
+  Role   role       = 5; // 角色详情，GetUserRoles 时填充
+}
+
+// 为用户添加角色请求
+message AddUserRoleRequest {
+  string          user_id  = 1;
+  repeated string role_ids = 2;
+}
+
+// 为用户添加角色响应
+message AddUserRoleResponse {}
+
+// 移除用户某个角色请求
+message RemoveUserRoleRequest {
+  string id = 1;
+}
+
+// 移除用户某个角色响应
+message RemoveUserRoleResponse {}
+
+// 获取用户拥有的角色列表请求
+message GetUserRolesRequest {
+  string user_id = 1;
+}
+
+// 获取用户拥有的角色列表响应（返回关联记录）
+message GetUserRolesResponse {
+  repeated UserRoleRecord user_roles = 1;
+}
+
+// 修改用户角色关联记录请求
+message UpdateUserRoleRequest {
+  string id      = 1; // user_roles 表主键
+  string role_id = 2; // 新的角色 ID
+}
+
+// 修改用户角色关联记录响应
+message UpdateUserRoleResponse {
+  UserRoleRecord user_role = 1;
+}

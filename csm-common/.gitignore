@@ -1,0 +1,6 @@
+.idea
+
+# Logs
+*.log
+logs/
+log/

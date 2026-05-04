@@ -1,0 +1,38 @@
+# CSM Notify Service Configuration
+
+# gRPC 服务配置
+service:
+  name: csm_notify
+  grpc_port: 50052
+
+# Gmail 配置
+gmail:
+  username: ""              # Gmail 邮箱地址（可从环境变量 GMAIL_USERNAME 覆盖）
+  password: ""              # 应用专用密码（可从环境变量 GMAIL_PASSWORD 覆盖）
+  smtp_server: "smtp.gmail.com"
+  smtp_port: 587
+
+# Firebase 配置
+firebase:
+  service_account_file: ""  # 服务账号 JSON 文件路径
+  project_id: ""            # 项目 ID
+
+db:
+  driver: postgres                      # 数据库类型：mysql, postgres
+  dsn: "host=pgsql-server port=5432 user=postgres password=beL3WjYr4wu9R3Jn dbname=csm_notify sslmode=disable TimeZone=Asia/Shanghai"
+  max_open: 100                         # 最大打开连接数
+  max_idle: 10                          # 最大空闲连接数
+  max_life: 3600                        # 连接最大生命周期（秒）
+
+# ========== Redis 配置 ==========
+# 用于 token 黑名单、会话管理等
+redis:
+  host: "redis-server"
+  port: "6379"
+  password: "J4G=bzbG"
+  db: 1                       # 数据发布订阅渠道
+  pool_size: 10               # 连接池大小
+  min_idle_conns: 5           # 最小空闲连接数
+  dial_timeout: 5          # 连接超时
+  read_timeout: 3          # 读取超时
+  write_timeout: 3         # 写入超时

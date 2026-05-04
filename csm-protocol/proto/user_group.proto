@@ -1,0 +1,57 @@
+syntax = "proto3";
+
+package csm.user;
+
+option go_package = "csm-protocol/pb";
+
+import "common.proto";
+
+// 用户分组服务
+service UserGroupService {
+  rpc CreateUserGroup(CreateUserGroupRequest) returns (CreateUserGroupResponse);
+  rpc DeleteUserGroup(DeleteUserGroupRequest) returns (DeleteUserGroupResponse);
+  rpc GetUserGroup(GetUserGroupRequest) returns (GetUserGroupResponse);
+  rpc ListUserGroups(ListUserGroupsRequest) returns (ListUserGroupsResponse);
+}
+
+// 用户分组信息
+message UserGroup {
+  string id           = 1;
+  string created_at   = 2;
+  string updated_at   = 3;
+  string name         = 4;
+  string remark       = 5;
+  int64 member_count  = 6;
+}
+
+message CreateUserGroupRequest {
+  string name   = 1;
+  string remark = 2;
+}
+
+message CreateUserGroupResponse {}
+
+message DeleteUserGroupRequest {
+  string id = 1;
+}
+
+message DeleteUserGroupResponse {}
+
+message GetUserGroupRequest {
+  string id = 1;
+}
+
+message GetUserGroupResponse {
+  UserGroup user_group = 1;
+}
+
+message ListUserGroupsRequest {
+  common.PaginationRequest pagination = 1;
+  string name = 2;
+  string group_id = 3;
+}
+
+message ListUserGroupsResponse {
+  repeated UserGroup user_groups = 1;
+  common.PaginationResponse pagination = 2;
+}

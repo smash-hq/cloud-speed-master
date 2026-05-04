@@ -1,0 +1,66 @@
+syntax = "proto3";
+
+package csm.resource;
+
+option go_package = "csm-protocol/pb";
+
+import "common.proto";
+
+// 驱动厂商服务
+// 提供云厂商驱动的验证、查询等基础接口
+service ResourceDriverVendorService {
+  // 验证云厂商账号有效性
+  rpc ValidateAccount(ValidateVendorAccountRequest) returns (ValidateVendorAccountResponse);
+
+  // 获取驱动基本信息
+  rpc GetDriverInfo(GetVendorDriverInfoRequest) returns (GetVendorDriverInfoResponse);
+
+  // 列出支持的云厂商列表
+  rpc ListSupportedVendors(ListSupportedVendorRequest) returns (ListSupportedVendorResponse);
+}
+
+// 验证云厂商账号请求
+message ValidateVendorAccountRequest {
+  string account_id = 1; // 云厂商账号 ID（UUID）
+}
+
+// 验证云厂商账号响应
+message ValidateVendorAccountResponse {
+  common.ResponseHeader header = 1;
+  bool valid = 2; // 账号是否有效
+  string message = 3; // 验证结果说明
+}
+
+// 获取驱动信息请求
+message GetVendorDriverInfoRequest {
+  string vendor_type = 1; // 云厂商类型
+}
+
+// 驱动信息
+message VendorDriverInfo {
+  string name = 1; // 驱动名称
+  repeated string types = 2; // 支持的资源类型列表
+}
+
+// 获取驱动信息响应
+message GetVendorDriverInfoResponse {
+  common.ResponseHeader header = 1;
+  VendorDriverInfo driver_info = 2; // 驱动信息
+}
+
+// 列出支持的云厂商请求
+message ListSupportedVendorRequest {
+}
+
+// 云厂商信息
+message VendorInfo {
+  string code = 1; // 云厂商代码 (aliyun, aws, tencent, cloudflare, etc.)
+  string name = 2; // 云厂商名称
+  repeated string types = 3; // 支持的资源类型
+}
+
+// 列出支持的云厂商响应
+message ListSupportedVendorResponse {
+  common.ResponseHeader header = 1;
+  repeated VendorInfo vendors = 2; // 云厂商列表
+}

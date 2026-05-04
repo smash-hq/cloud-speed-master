@@ -1,0 +1,502 @@
+syntax = "proto3";
+
+package csm.user;
+
+option go_package = "csm-protocol/pb";
+
+import "common.proto";
+
+// 用户服务
+service UserService {
+  // 获取图像验证码
+  rpc GetCaptcha(GetCaptchaRequest) returns (GetCaptchaResponse);
+  // 用户名登录
+  rpc LoginByUsername(LoginByUsernameReq) returns (LoginResponse);
+  // 邮箱登录
+  rpc LoginByEmail(LoginByEmailReq) returns (LoginResponse);
+  // 手机号登录
+  rpc LoginByPhone(LoginByPhoneReq) returns (LoginResponse);
+  // 用户登出
+  rpc Logout(LogoutRequest) returns (LogoutResponse);
+  // 获取用户信息
+  rpc GetUser(GetUserRequest) returns (GetUserResponse);
+  // 创建用户（图形验证码注册）
+  rpc CreateUser(CreateUserRequest) returns (CreateUserResponse);
+  // 邮箱验证码注册（网关层已完成验证码校验，无需图形验证码）
+  rpc CreateUserByEmailCode(CreateUserByEmailCodeRequest) returns (CreateUserResponse);
+  // 管理端创建用户
+  rpc AdminCreateUser(AdminCreateUserRequest) returns (AdminCreateUserResponse);
+  // 更新用户
+  rpc UpdateUser(UpdateUserRequest) returns (UpdateUserResponse);
+  // 删除用户
+  rpc DeleteUser(DeleteUserRequest) returns (DeleteUserResponse);
+  // 列出用户
+  rpc ListUsers(ListUsersRequest) returns (ListUsersResponse);
+  // 获取用户 ID 列表
+  rpc ListUserIds(ListUserIdsRequest) returns (ListUserIdsResponse);
+  // 根据用户id查询用户信息
+  rpc GetUserByUserId(GetUserByUserIdRequest) returns(GetUserByUserIdResponse);
+  // 根据 user_id 或 email 查询用户信息
+  rpc GetUserByIdentifier(GetUserByIdentifierRequest) returns(GetUserByIdentifierResponse);
+  // 修改密码
+  rpc ChangePassword(ChangePasswordRequest) returns (ChangePasswordResponse);
+  // 创建登录日志
+  rpc CreateLoginLog(CreateLoginLogRequest) returns (CreateLoginLogResponse);
+  // 创建操作日志
+  rpc CreateOperationLog(CreateOperationLogRequest) returns (CreateOperationLogResponse);
+  // 查询登录日志
+  rpc ListLoginLogs(ListLoginLogsRequest) returns (ListLoginLogsResponse);
+  // 查询操作日志
+  rpc ListOperationLogs(ListOperationLogsRequest) returns (ListOperationLogsResponse);
+  // 管理员修改用户密码
+  rpc AdminChangePassword(AdminChangePasswordRequest) returns(AdminChangePasswordResponse);
+  // 管理员生成代登录 ticket（一次性，60 秒有效）
+  rpc AdminGenerateTicket(AdminGenerateTicketRequest) returns(AdminGenerateTicketResponse);
+  // 兑换 ticket 获取用户 JWT（公开接口）
+  rpc RedeemTicket(RedeemTicketRequest) returns(RedeemTicketResponse);
+  // 获取用户统计信息
+  rpc GetUserStats(GetUserStatsRequest) returns (GetUserStatsResponse);
+}
+
+// 获取验证码请求
+message GetCaptchaRequest {}
+
+// 获取验证码响应
+message GetCaptchaResponse {
+  string captcha_id = 1; // 验证码 ID，验证时携带
+  string captcha_image = 2; // base64 编码的图像数据
+  int32  captcha_length = 3; // 验证码位数
+  bool   open_captcha = 4; // 当前是否需要验证码
+}
+
+// 用户信息
+message User {
+  string id = 1;
+  string created_at = 2;
+  string updated_at = 3;
+  string status = 4;
+  string username = 5;
+  string email = 6;
+  string phone = 7;
+  string user_type = 8;
+  bool   is_ram_user = 9;
+  string creator_id = 10;
+  string login_status = 11;
+  string last_login_at = 12;
+  string locked_until = 13;
+  int64  access_key_count = 14;
+  string remark = 15;
+  string group_id = 16;
+  string group_name = 17;
+}
+
+// 获取用户请求
+message GetUserRequest {}
+
+// 获取用户响应
+message GetUserResponse {
+  User user = 1;
+  repeated string role_ids = 2;
+}
+
+// 创建用户请求
+message CreateUserRequest {
+  string username = 1;
+  string email = 2;
+  string phone = 3;
+  string password = 4;
+  string re_password = 5;
+  string captcha_id = 6;
+  string captcha = 7;
+}
+
+// 邮箱验证码注册请求
+message CreateUserByEmailCodeRequest {
+  string username = 1;
+  string email = 2;
+  string phone = 3;
+  string password = 4;
+  string re_password = 5;
+}
+
+// 创建用户响应
+message CreateUserResponse {
+  string user_id = 1;  // 新创建的用户 ID (UUID)
+}
+
+// 管理端创建用户请求
+message AdminCreateUserRequest {
+  string username = 1;
+  string email = 2;
+  string phone = 3;
+  string password = 4;
+  string re_password = 5;
+  string remark = 6;
+  string user_type = 7;
+  string group_id = 8;
+}
+
+// 管理端创建用户响应
+message AdminCreateUserResponse {
+  string user_id = 1;  // 新创建的用户 ID (UUID)
+}
+
+// 管理员代登录用户请求
+message AdminImpersonateUserRequest {
+  string target_user_id = 1; // 被代登录的用户 ID
+}
+
+// 管理员代登录用户响应
+message AdminImpersonateUserResponse {
+  string token = 1; // 目标用户的访问 token
+}
+
+// 更新用户请求
+message UpdateUserRequest {
+  string user_id = 1;
+  string status = 2;
+  string login_status = 3;
+  string user_type = 4;
+  string remark = 5;
+}
+
+// 更新用户响应
+message UpdateUserResponse {}
+
+// 删除用户请求
+message DeleteUserRequest {
+  string user_id = 1;
+}
+
+// 删除用户响应
+message DeleteUserResponse {
+  common.ResponseHeader header = 1;
+}
+
+// 获取用户 ID 列表请求
+message ListUserIdsRequest {
+  string group_id = 1; // 可选，按分组过滤
+}
+
+// 获取用户 ID 列表响应
+message ListUserIdsResponse {
+  repeated string user_ids = 1;
+}
+
+// 列出用户请求
+message ListUsersRequest {
+  common.PaginationRequest pagination = 1;
+  string username = 2;
+  string status = 3;
+  string email = 4;
+  string group_id = 5;
+  string user_id = 6;
+  string user_type = 7;
+}
+
+// 列出用户响应
+message ListUsersResponse {
+  repeated User users = 1;
+  common.PaginationResponse pagination = 2;
+}
+
+// 用户名登录请求
+message LoginByUsernameReq {
+  string username = 1; // 用户名
+  string password = 2; // 密码
+  string captcha_id = 3; // 图形验证码 ID
+  string captcha = 4; // 图形验证码
+}
+
+// 邮箱登录请求
+message LoginByEmailReq {
+  string email = 1; // 邮箱
+  string password = 2; // 密码（可选）
+  string captcha_id = 3; // 图形验证码 ID
+  string captcha = 4; // 图形验证码
+  string verify_code = 5; // 邮箱验证码
+}
+
+// 手机号登录请求
+message LoginByPhoneReq {
+  string phone = 1; // 手机号
+  string password = 2; // 密码（可选）
+  string captcha_id = 3; // 图形验证码 ID
+  string captcha = 4; // 图形验证码
+  string verify_code = 5; // 短信验证码
+}
+
+// 登录响应
+message LoginResponse {
+  string token = 1; // 访问令牌
+}
+
+// 登出请求
+message LogoutRequest {}
+
+// 登出响应
+message LogoutResponse {}
+
+// 通过用户id查询用户信息请求
+message GetUserByUserIdRequest{
+  string user_id = 1;
+}
+
+// 通过用户id查询用户信息响应
+message GetUserByUserIdResponse{
+  User user = 1;
+}
+
+// 通过 user_id 或 email 查询用户信息请求
+message GetUserByIdentifierRequest{
+  string user_id = 1;
+  string email = 2;
+}
+
+// 通过 user_id 或 email 查询用户信息响应
+message GetUserByIdentifierResponse{
+  User user = 1;
+}
+
+// 修改密码请求
+// verify_type: password=旧密码验证(默认) email=邮箱验证码验证(预留) phone=手机验证码验证(预留)
+message ChangePasswordRequest {
+  string old_password = 1; // 旧密码（verify_type=password 时必填）
+  string new_password = 2; // 新密码
+  string re_new_password = 3; // 确认新密码
+  string verify_type = 4; // 验证方式：password / email / phone
+  string verify_code = 5; // 邮箱/手机验证码（预留）
+}
+
+// 修改密码响应
+message ChangePasswordResponse {}
+
+// 登录日志
+message LoginLog {
+  string id = 1;
+  string created_at = 2;
+  string user_id = 3;
+  string username = 4;
+  string user_type = 5;
+  string terminal_type = 6;
+  string login_type = 7;
+  string login_status = 8;
+  string fail_reason = 9;
+  string request_path = 10;
+  string ip = 11;
+  string user_agent = 12;
+  string trace_id = 15;
+  string extra = 16;
+}
+
+// 操作日志
+message OperationLog {
+  string id = 1;
+  string created_at = 2;
+  string user_id = 3;
+  string username = 4;
+  string user_type = 5;
+  string terminal_type = 6;
+  string module = 7;
+  string action = 8;
+  string description = 9;
+  string request_method = 10;
+  string request_path = 11;
+  string route_pattern = 12;
+  string user_agent = 13;
+  string ip = 14;
+  string request_data = 15;
+  int32  response_code = 16;
+  string result_status = 17;
+  string trace_id = 18;
+  string visibility_scope = 20;
+  string extra = 21;
+}
+
+// 创建登录日志请求
+message CreateLoginLogRequest {
+  string user_id = 1;
+  string username = 2;
+  string user_type = 3;
+  string terminal_type = 4;
+  string login_type = 5;
+  string login_status = 6;
+  string fail_reason = 7;
+  string request_path = 8;
+  string ip = 9;
+  string user_agent = 10;
+  string trace_id = 13;
+  string extra = 14;
+}
+
+// 创建登录日志响应
+message CreateLoginLogResponse {}
+
+// 创建操作日志请求
+message CreateOperationLogRequest {
+  string user_id = 1;
+  string username = 2;
+  string user_type = 3;
+  string terminal_type = 5;
+  string module = 6;
+  string action = 7;
+  string description = 8;
+  string request_method = 9;
+  string request_path = 10;
+  string route_pattern = 11;
+  string user_agent = 13;
+  string ip = 14;
+  string request_data = 15;
+  int32  response_code = 16;
+  string result_status = 17;
+  string trace_id = 18;
+  string visibility_scope = 20;
+  string extra = 21;
+}
+
+// 创建操作日志响应
+message CreateOperationLogResponse {}
+
+// 查询登录日志请求
+message ListLoginLogsRequest {
+  common.PaginationRequest pagination = 1;
+  string user_id = 2;
+  string login_status = 3;
+  string login_type = 4;
+  string terminal_type = 5;
+  string ip = 6;
+  int64 start_time = 7;
+  int64 end_time = 8;
+}
+
+// 查询登录日志响应
+message ListLoginLogsResponse {
+  repeated LoginLog logs = 1;
+  common.PaginationResponse pagination = 2;
+}
+
+// 查询操作日志请求
+message ListOperationLogsRequest {
+  common.PaginationRequest pagination = 1;
+  string user_id = 2;
+  string target_user_id = 3;
+  string module = 4;
+  string action = 5;
+  string terminal_type = 6;
+  string visibility_scope = 7;
+  int64 start_time = 8;
+  int64 end_time = 9;
+}
+
+// 查询操作日志响应
+message ListOperationLogsResponse {
+  repeated OperationLog logs = 1;
+  common.PaginationResponse pagination = 2;
+}
+
+// 管理员修改密码请求
+message AdminChangePasswordRequest{
+  string user_id = 1;
+  string new_password = 2; // 新密码
+  string re_new_password = 3; // 确认新密码
+}
+
+// 管理员修改密码响应
+message AdminChangePasswordResponse{}
+
+// 管理员生成代登录 ticket 请求
+message AdminGenerateTicketRequest{
+  string target_user_id = 1; // 目标用户 ID
+  string admin_id = 2;       // 操作管理员 ID（用于审计）
+  string admin_name = 3;     // 操作管理员名称（用于审计）
+}
+
+// 管理员生成代登录 ticket 响应
+message AdminGenerateTicketResponse{
+  string redirect_url = 1; // 完整跳转地址：endpoint + ticket
+}
+
+// 兑换 ticket 请求
+message RedeemTicketRequest{
+  string ticket = 1;
+}
+
+// 兑换 ticket 响应
+message RedeemTicketResponse{
+  string token = 1;
+}
+
+// 获取用户统计信息请求（无参数）
+message GetUserStatsRequest {}
+
+// 获取用户统计信息响应
+message GetUserStatsResponse {
+  int64 total_users = 1;              // 总用户数
+  int64 logged_in_today = 2;         // 今日已登录用户数
+  int64 not_logged_in_today = 3;     // 今日未登录用户数
+}
+
+// 系统设置服务
+service SysSettingService {
+  // 获取系统设置列表
+  rpc GetSysSettingList(GetSysSettingListRequest) returns (GetSysSettingListResponse);
+  // 通过 id 或 setting_key 查询单个
+  rpc GetSysSetting(GetSysSettingRequest) returns(GetSysSettingResponse);
+  // 更新系统设置
+  rpc UpdateSysSetting(UpdateSysSettingRequest) returns (UpdateSysSettingResponse);
+
+}
+
+// 更新用户信息
+message UpdatedByInfo {
+  string user_id = 1;
+  string username = 2;
+}
+
+// 系统配置
+message SysSetting {
+  string id            = 1;
+  string created_at    = 2;
+  string updated_at    = 3;
+  string setting_title = 4;
+  string setting_key   = 5;
+  string setting_value = 6;
+  string group_name    = 7;
+  string description   = 8;
+  string remark        = 9;
+}
+
+// 获取系统设置列表请求
+message GetSysSettingListRequest{
+  common.PaginationRequest pagination = 1;
+  string setting_key = 2;
+  string setting_title = 3;
+  string group_name = 4;
+}
+
+// 获取系统设置列表响应
+message GetSysSettingListResponse{
+  repeated SysSetting sys_setting_ist = 1;
+  common.PaginationResponse pagination = 2;
+}
+
+// 查询单个系统配置请求
+message GetSysSettingRequest{
+  string id = 1;
+  string setting_key = 2;
+}
+
+// 查询单个系统配置响应
+message GetSysSettingResponse{
+  SysSetting sys_setting = 1;
+}
+
+// 更新系统设置请求
+message UpdateSysSettingRequest{
+  string id            = 1;
+  string setting_value = 2;
+  string remark        = 3;
+}
+
+// 更新系统设置响应
+message UpdateSysSettingResponse{}

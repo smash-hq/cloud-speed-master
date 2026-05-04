@@ -1,0 +1,47 @@
+## Generated files
+#pb/*.pb.go
+#pb/*_grpc.pb.go
+
+
+# Build artifacts
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+
+# Test binary
+*.test
+
+# Output of the go coverage tool
+*.out
+
+# Dependency directories
+vendor/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Logs
+*.log
+logs/
+log/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Scripts (not needed in production)
+*.bat
+install-protoc.bat
+
+# Backup files
+*.bak
+*.backup
+
+# Go module cache
+go.sum

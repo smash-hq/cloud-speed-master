@@ -1,0 +1,68 @@
+syntax = "proto3";
+
+package csm.user;
+
+option go_package = "csm-protocol/pb";
+
+import "user_role.proto";
+import "user_policy.proto";
+
+// 角色策略关联服务
+service RolePolicyService {
+  // 角色绑定策略
+  rpc AddRolePolicy(AddRolePolicyRequest) returns (AddRolePolicyResponse);
+  // 解绑角色的某个策略
+  rpc RemoveRolePolicy(RemoveRolePolicyRequest) returns (RemoveRolePolicyResponse);
+  // 修改角色某条策略关联记录
+  rpc UpdateRolePolicy(UpdateRolePolicyRequest) returns (UpdateRolePolicyResponse);
+  // 获取角色绑定的策略列表
+  rpc GetRolePolicyListByRoleId(GetRolePolicyListByRoleIdRequest) returns (GetRolePolicyListByRoleIdResponse);
+}
+
+// 角色策略关联记录
+message RolePolicyRecord {
+  string id = 1;
+  string role_id = 2;
+  string policy_id = 3;
+  string created_at = 4;
+  Role   role = 5; // 角色详情
+  Policy policy = 6; // 策略详情
+}
+
+// 角色绑定策略请求
+message AddRolePolicyRequest {
+  string          role_id    = 1;
+  repeated string policy_ids = 2;
+}
+
+// 为角色绑定策略响应
+message AddRolePolicyResponse {}
+
+// 解绑角色策略请求
+message RemoveRolePolicyRequest {
+  string id = 1;
+}
+
+// 解绑角色策略响应
+message RemoveRolePolicyResponse {}
+
+// 修改角色策略关联记录请求
+message UpdateRolePolicyRequest {
+  string id        = 1; // role_policies 表主键
+  string policy_id = 2; // 新的策略 ID
+}
+
+// 修改角色策略关联记录响应
+message UpdateRolePolicyResponse {}
+
+// 获取角色策略列表请求
+message GetRolePolicyListByRoleIdRequest {
+  string role_id = 1;
+}
+
+// 获取角色策略列表响应
+message GetRolePolicyListByRoleIdResponse {
+  repeated RolePolicyRecord role_policies = 1;
+}
+
+

@@ -1,0 +1,84 @@
+syntax = "proto3";
+
+package csm.user;
+
+option go_package = "csm-protocol/pb";
+
+import "common.proto";
+
+// 角色管理
+service RoleService {
+  rpc CreateRole(CreateRoleRequest) returns (CreateRoleResponse);
+  rpc UpdateRole(UpdateRoleRequest) returns (UpdateRoleResponse);
+  rpc DeleteRole(DeleteRoleRequest) returns (DeleteRoleResponse);
+  rpc GetRole(GetRoleRequest) returns (GetRoleResponse);
+  rpc ListRoles(ListRolesRequest) returns (ListRolesResponse);
+}
+
+
+// 角色信息
+message Role {
+  string id           = 1;
+  string created_at   = 2;
+  string updated_at   = 3;
+  string name         = 4; // 唯一标识，创建后不可修改
+  string display_name = 5;
+  string description  = 6;
+  string type         = 7; // system / custom
+}
+
+// 创建角色请求
+message CreateRoleRequest {
+  string name         = 1;
+  string display_name = 2;
+  string description  = 3;
+  string type         = 4; // 默认 custom
+}
+
+// 创建角色响应
+message CreateRoleResponse {
+  Role role = 1;
+}
+
+// 更新角色请求（name 不可修改）
+message UpdateRoleRequest {
+  string id           = 1;
+  string display_name = 2;
+  string description  = 3;
+}
+
+// 更新角色响应
+message UpdateRoleResponse {
+  Role role = 1;
+}
+
+// 删除角色请求
+message DeleteRoleRequest {
+  string id = 1;
+}
+
+// 删除角色响应
+message DeleteRoleResponse {}
+
+// 获取角色请求
+message GetRoleRequest {
+  string id = 1;
+}
+
+// 获取角色响应
+message GetRoleResponse {
+  Role role = 1;
+}
+
+// 列出角色请求
+message ListRolesRequest {
+  common.PaginationRequest pagination = 1;
+  string name = 2; // 按 name 模糊搜索
+  string type = 3; // 按 type 过滤
+}
+
+// 列出角色响应
+message ListRolesResponse {
+  repeated Role roles             = 1;
+  common.PaginationResponse pagination = 2;
+}

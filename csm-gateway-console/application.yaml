@@ -1,0 +1,97 @@
+# ========================================
+# CSM Gateway Console 配置文件
+# ========================================
+
+# ========== Console 服务配置 ==========
+console:
+  # HTTP 服务端口
+  http_port: "8080"
+  # HTTPS 服务端口
+  http_path: "/api"
+  
+  # gRPC 客户端配置
+  # target 格式：dns:///service-name:port (Kubernetes Headless Service)
+  # timeout: gRPC Client 调用超时，建议 15-30s（包含网络传输和后端处理时间）
+  user_service:
+    target: "dns:///user-service:50051"
+    timeout: "15s"
+    max_retries: 3
+  
+  notify_service:
+    target: "dns:///notify-service:50052"
+    timeout: "15s"
+    max_retries: 3
+  
+  billing_service:
+    target: "dns:///billing-service:50053"
+    timeout: "15s"
+    max_retries: 3
+  
+  resource_service:
+    target: "dns:///resource-service:50054"
+    timeout: "30s"        # 资源服务需要调用云厂商 API，设置更长超时
+    max_retries: 3
+  
+  # gRPC 连接超时配置，建议 10-20s
+  grpc_timeout: "20s"
+  
+  # 日志级别：debug, info, warn, error
+  log_level: "info"
+
+# ========== Redis 配置 ==========
+# 用于 token 黑名单、会话管理等
+redis:
+  host: "redis-server"
+  port: "6379"
+  password: "J4G=bzbG"
+  db: 1                       # gateway 使用 DB 1，与各微服务隔离
+  pool_size: 10               # 连接池大小
+  min_idle_conns: 5           # 最小空闲连接数
+  dial_timeout: 5          # 连接超时
+  read_timeout: 3          # 读取超时
+  write_timeout: 3         # 写入超时
+
+# ========== OSS 对象存储配置 ==========
+# 用于文件上传、存储等功能
+oss:
+  endpoint: "oss.cdnexus.cc"  # MinIO 服务地址
+  access_key: "minioadmin"          # Access Key
+  secret_key: "minioadmin"          # Secret Key
+  use_ssl: true                    # 是否启用 HTTPS
+  bucket: "csm"                     # 默认 bucket 名称
+  region: ""                        # 区域，可留空
+
+# ========== JWT 配置 ==========
+jwt:
+  signing_key: "3f8e3d8a-e25b-4821-96fc-0e7fab7c8ac9"  # JWT 签名密钥（生产环境请修改）
+  expires_at: 7200           # 访问令牌过期时间（秒），默认 2 小时
+  refresh_expires_at: 604800 # 刷新令牌过期时间（秒），默认 7 天
+  issuer: "csm-gateway"      # 签发者
+  audience: "csm-client"     # 受众
+
+# ========== CORS 跨域配置 ==========
+cors:
+  allow_origins: [ "*" ]                    # 允许的源，生产环境建议指定具体域名
+  allow_methods: [ "GET", "POST", "PUT", "DELETE", "OPTIONS" ]
+  allow_headers: [ "Origin", "Content-Type", "Accept", "Authorization", "X-Requested-With" ]
+  expose_headers: [ "Content-Length", "Content-Range" ]
+  allow_credentials: true
+  max_age: 86400  # 预检请求缓存时间（秒）
+
+# ========== 健康检查配置 ==========
+health_check:
+  enabled: true                 # 是否启用健康检查
+  interval: "10s"               # 检查间隔
+  timeout: "5s"                 # 检查超时
+  path: "/health"               # 健康检查路径
+  services_path: "/health/services"  # 服务状态检查路径
+
+# ========== Swagger 配置 ==========
+swagger:
+  enabled: true                 # 是否启用 Swagger UI
+  path: "/swagger/*any"         # Swagger UI 路径
+  doc_path: "/swagger/index.html"
+
+turnstile:
+  secret: "0x4AAAAAAC9zqVEvcqYSNJt9fBNXQ0jlTfg"
+  verifyUrl: "https://challenges.cloudflare.com/turnstile/v0/verify"

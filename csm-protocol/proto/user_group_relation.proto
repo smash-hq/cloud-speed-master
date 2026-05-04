@@ -1,0 +1,33 @@
+syntax = "proto3";
+
+package csm.user;
+
+option go_package = "csm-protocol/pb";
+
+// 用户分组关联服务
+service UserGroupRelationService {
+  rpc AddUserGroupRelation(AddUserGroupRelationRequest) returns (AddUserGroupRelationResponse);
+  rpc RemoveUserGroupRelation(RemoveUserGroupRelationRequest) returns (RemoveUserGroupRelationResponse);
+}
+
+// 用户分组关联记录
+message UserGroupRelation {
+  string id         = 1;
+  string user_id    = 2;
+  string group_id   = 3;
+  string created_at = 4;
+  string updated_at = 5;
+}
+
+message AddUserGroupRelationRequest {
+  string user_id  = 1;
+  string group_id = 2;
+}
+
+message AddUserGroupRelationResponse {}
+
+message RemoveUserGroupRelationRequest {
+  string user_id = 1;
+}
+
+message RemoveUserGroupRelationResponse {}

@@ -1,0 +1,64 @@
+syntax = "proto3";
+
+package csm.common;
+
+option go_package = "csm-protocol/pb";
+
+// 注意：Code 枚举保留仅用于向后兼容，新的错误处理不再使用
+// 所有错误通过 gRPC error 返回，使用 errorx.Error 格式
+// 错误码定义在 csm-common/errorx/error.go 中
+enum Code {
+  CODE_UNSPECIFIED = 0;
+  CODE_SUCCESS = 1;
+
+  // 通用错误 (1xxx)
+  CODE_INVALID_PARAM = 3;       // 无效参数
+  CODE_UNAUTHORIZED = 4;        // 未授权
+  CODE_FORBIDDEN = 5;           // 禁止访问
+  CODE_NOT_FOUND = 6;           // 资源不存在
+  CODE_TOO_MANY_REQUESTS = 7;   // 请求过多
+  CODE_PERMISSION_DENIED = 8;   // 权限不足
+  CODE_ALREADY_EXISTS = 9;      // 资源已存在
+
+  // 服务端错误 (2xxx)
+  CODE_INTERNAL_ERROR = 2;      // 内部错误
+  CODE_DATABASE_ERROR = 10;     // 数据库错误
+  CODE_SERVICE_UNAVAILABLE = 11;// 服务不可用
+  CODE_TIMEOUT = 12;            // 超时
+
+  // 计费业务错误 (3xxx)
+  CODE_INSUFFICIENT_BALANCE = 13;  // 余额不足
+  CODE_ORDER_EXPIRED = 14;         // 订单已过期
+  CODE_ORDER_STATUS_INVALID = 15;  // 订单状态无效
+  CODE_REFUND_AMOUNT_EXCEEDED = 16;// 退款金额超过限制
+  CODE_PAYMENT_METHOD_INVALID = 17;// 支付方式无效
+}
+
+// 分页请求
+message PaginationRequest {
+  int32 page = 1;      // 页码（从 1 开始）
+  int32 page_size = 2; // 每页大小
+}
+
+// 分页响应
+message PaginationResponse {
+  int32 page = 1;         // 当前页码
+  int32 page_size = 2;    // 每页大小
+  int64 total = 3;        // 总记录数
+  int32 total_pages = 4;  // 总页数
+}
+
+// 通用响应头（仅保留 RequestId 用于链路追踪）
+// 错误通过 gRPC error 返回，使用 errorx.Error 格式
+message ResponseHeader {
+  string request_id = 1;  // 请求 ID，用于链路追踪
+}
+
+// 空消息
+message Empty {}
+
+// 时间戳范围
+message TimeRange {
+  int64 start_time = 1;  // Unix 时间戳（秒）
+  int64 end_time = 2;    // Unix 时间戳（秒）
+}

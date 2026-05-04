@@ -1,0 +1,551 @@
+syntax = "proto3";
+
+package csm.resource;
+
+option go_package = "csm-protocol/pb";
+
+import "common.proto";
+import "google/protobuf/any.proto";
+
+// 资源服务
+service ResourceService {
+  // ===== 资源分类管理（元数据）=====
+  rpc ListResourceCategories(ListResourceCategoriesRequest) returns (ListResourceCategoriesResponse);
+  rpc CreateResourceCategory(CreateResourceCategoryRequest) returns (CreateResourceCategoryResponse);
+  rpc UpdateResourceCategory(UpdateResourceCategoryRequest) returns (UpdateResourceCategoryResponse);
+  rpc DeleteResourceCategory(DeleteResourceCategoryRequest) returns (DeleteResourceCategoryResponse);
+
+  // ===== 资源定义管理（元数据）=====
+  rpc CreateResourceDefinition(CreateResourceDefinitionRequest) returns (CreateResourceDefinitionResponse);
+  rpc UpdateResourceDefinition(UpdateResourceDefinitionRequest) returns (UpdateResourceDefinitionResponse);
+  rpc DeleteResourceDefinition(DeleteResourceDefinitionRequest) returns (DeleteResourceDefinitionResponse);
+
+  // ===== 用户已开通资源管理 =====
+  rpc ListUserResources(ListUserResourcesRequest) returns (ListResourceCategoriesResponse);
+  rpc CheckUserResourceStatus(CheckUserResourceStatusRequest) returns (CheckUserResourceStatusResponse);
+  rpc ActivateUserResource(ActivateUserResourceRequest) returns (ActivateUserResourceResponse);
+  rpc DeactivateUserResource(DeactivateUserResourceRequest) returns (DeactivateUserResourceResponse);
+  rpc BatchActivateUserResources(BatchActivateUserResourcesRequest) returns (BatchActivateUserResourcesResponse);
+  rpc GetUserResourceStats(GetUserResourceStatsRequest) returns (GetUserResourceStatsResponse);
+
+  // ===== 通用资源操作（所有云资源写操作统一入口）=====
+  // 调用方只需传入 task 信息，服务端负责入队异步执行，返回 task_id
+  rpc ExecuteResourceTask(ExecuteResourceTaskRequest) returns (ExecuteResourceTaskResponse);
+
+  // ===== 云厂商账号管理 =====
+  rpc ListCloudVendorAccounts(ListCloudVendorAccountsRequest) returns (ListCloudVendorAccountsResponse);
+  rpc GetCloudVendorAccount(GetCloudVendorAccountRequest) returns (GetCloudVendorAccountResponse);
+  rpc HostCloudVendorAccount(HostCloudVendorAccountRequest) returns (HostCloudVendorAccountResponse);
+  rpc UpdateCloudVendorAccount(UpdateCloudVendorAccountRequest) returns (UpdateCloudVendorAccountResponse);
+  rpc DeleteCloudVendorAccount(DeleteCloudVendorAccountRequest) returns (DeleteCloudVendorAccountResponse);
+  rpc VerifyCloudVendorAccount(VerifyCloudVendorAccountRequest) returns (VerifyCloudVendorAccountResponse);
+  rpc ApplyCloudVendorAccount(ApplyCloudVendorAccountRequest) returns (ApplyCloudVendorAccountResponse);
+  rpc ListCloudVendorApplies(ListCloudVendorAppliesRequest) returns (ListCloudVendorAppliesResponse);
+  rpc AuditCloudVendorApply(AuditCloudVendorApplyRequest) returns (AuditCloudVendorApplyResponse);
+  rpc InputCloudVendorCredentials(InputCloudVendorCredentialsRequest) returns (InputCloudVendorCredentialsResponse);
+  rpc GetAccountStatistics(GetAccountStatisticsRequest) returns (GetAccountStatisticsResponse);
+  rpc ListUserIdsByVendor(ListUserIdsByVendorRequest) returns (ListUserIdsByVendorResponse);
+  rpc ListUserIdsByAccountId(ListUserIdsByAccountIdRequest) returns (ListUserIdsByAccountIdResponse);
+}
+
+// ===== 云厂商相关枚举 =====
+enum CloudVendorType {
+  CLOUD_VENDOR_TYPE_UNSPECIFIED = 0;
+  CLOUD_VENDOR_TYPE_ALIYUN = 1;
+  CLOUD_VENDOR_TYPE_TENCENT = 2;
+  CLOUD_VENDOR_TYPE_HUAWEI = 3;
+  CLOUD_VENDOR_TYPE_AWS = 4;
+  CLOUD_VENDOR_TYPE_AZURE = 5;
+  CLOUD_VENDOR_TYPE_GCP = 6;
+}
+
+enum AccountManageType {
+  ACCOUNT_MANAGE_TYPE_UNSPECIFIED = 0;
+  ACCOUNT_MANAGE_TYPE_APPLY = 1;
+  ACCOUNT_MANAGE_TYPE_HOST = 2;
+}
+
+enum ApplyStatus {
+  APPLY_STATUS_UNSPECIFIED = 0;
+  APPLY_STATUS_PENDING = 1;
+  APPLY_STATUS_APPROVED = 2;
+  APPLY_STATUS_REJECTED = 3;
+  APPLY_STATUS_OPENING = 4;
+  APPLY_STATUS_OPENED = 5;
+}
+
+enum AccountStatus {
+  ACCOUNT_STATUS_UNSPECIFIED = 0;
+  ACCOUNT_STATUS_DISABLED = 1;
+  ACCOUNT_STATUS_ENABLED = 2;
+}
+
+// ===== 通用资源操作消息 =====
+// 资源任务信息（调用方只需传这个结构）
+message ResourceTask {
+  string user_id = 1;
+  string task_id = 2;            // 任务 ID（调用方可不传，由服务端生成）
+  string vendor = 3;
+  string operation = 4;          // 操作类型，如 "cdn.create"、"dns.record.add"、"bucket.create"
+  string account_id = 5;         // 云厂商账号 ID
+  google.protobuf.Any params = 6; // 操作参数（任意对象，前端可直接传入）
+}
+
+// 执行资源任务请求
+message ExecuteResourceTaskRequest {
+  ResourceTask task = 1;
+  string request_id = 2;         // 请求追踪 ID
+}
+
+// 执行资源任务响应
+message ExecuteResourceTaskResponse {
+  common.ResponseHeader header = 1;
+  string task_id = 2;            // 任务 ID
+  string status = 3;             // pending, processing, completed, failed
+}
+
+// ===== 云厂商账号管理消息 =====
+message CloudVendorAccount {
+  string id = 1;
+  string user_id = 2;
+  string vendor_type = 3;
+  string manage_type = 4;
+  string account_name = 5;
+  string account_id = 6;
+  string account_email = 7;
+  reserved 8;
+  string platform_user_id = 9;
+  string apply_status = 10;
+  string apply_remark = 11;
+  string status = 12;
+  bool verified = 13;
+  int64 verified_at = 14;
+  string credentials = 15;
+  string region = 16;
+  string resources = 17;
+  string description = 18;
+  int64 created_at = 19;
+  int64 updated_at = 20;
+}
+
+message CloudVendorApply {
+  string id = 1;
+  string user_id = 2;
+  string account_id = 3;
+  string vendor_type = 4;
+  string company_name = 5;
+  string contact_name = 6;
+  string contact_phone = 7;
+  string contact_email = 8;
+  string business_license = 9;
+  string id_card_front = 10;
+  string id_card_back = 11;
+  string apply_status = 12;
+  string audit_remark = 13;
+  string auditor_id = 14;
+  int64 audited_at = 15;
+  int64 created_at = 16;
+  int64 updated_at = 17;
+}
+
+// ===== 云厂商账号管理 RPC 消息 =====
+message ApplyCloudVendorAccountRequest {
+  string vendor_type = 1;
+  string account_name = 2;
+  string account_email = 3;
+  string company_name = 4;
+  string contact_name = 5;
+  string contact_phone = 6;
+  string contact_email = 7;
+  string business_license = 8;
+  string id_card_front = 9;
+  string id_card_back = 10;
+  string description = 11;
+}
+
+message ApplyCloudVendorAccountResponse {
+  common.ResponseHeader header = 1;
+  CloudVendorApply apply = 2;
+}
+
+message HostCloudVendorAccountRequest {
+  string vendor_type = 1;
+  string account_name = 2;
+  string account_id = 3;
+  string account_email = 4;
+  string credentials = 5;
+  string region = 6;
+  string description = 7;
+}
+
+message HostCloudVendorAccountResponse {
+  common.ResponseHeader header = 1;
+  CloudVendorAccount account = 2;
+}
+
+message GetCloudVendorAccountRequest {
+  string id = 1;
+}
+
+message GetCloudVendorAccountResponse {
+  common.ResponseHeader header = 1;
+  CloudVendorAccount account = 2;
+}
+
+message ListCloudVendorAccountsRequest {
+  common.PaginationRequest pagination = 1;
+  string vendor_type = 2;
+  string manage_type = 3;
+  string status = 4;
+  string apply_status = 5;
+  repeated string resources = 6;
+  string user_id = 7;
+  string id = 8;
+}
+
+message ListCloudVendorAccountsResponse {
+  common.ResponseHeader header = 1;
+  repeated CloudVendorAccount accounts = 2;
+  common.PaginationResponse pagination = 3;
+}
+
+message UpdateCloudVendorAccountRequest {
+  string id = 1;
+  string account_name = 2;
+  string account_email = 3;
+  string credentials = 4;
+  string region = 5;
+  string description = 6;
+  string status = 7;
+}
+
+message UpdateCloudVendorAccountResponse {
+  common.ResponseHeader header = 1;
+  CloudVendorAccount account = 2;
+}
+
+message DeleteCloudVendorAccountRequest {
+  string id = 1;
+}
+
+message DeleteCloudVendorAccountResponse {
+  common.ResponseHeader header = 1;
+}
+
+message VerifyCloudVendorAccountRequest {
+  string id = 1;
+}
+
+message VerifyCloudVendorAccountResponse {
+  common.ResponseHeader header = 1;
+  bool verified = 2;
+  string message = 3;
+}
+
+message ListCloudVendorAppliesRequest {
+  common.PaginationRequest pagination = 1;
+  string vendor_type = 2;
+  string apply_status = 3;
+  string user_id = 4;
+}
+
+message ListCloudVendorAppliesResponse {
+  common.ResponseHeader header = 1;
+  repeated CloudVendorApply applies = 2;
+  common.PaginationResponse pagination = 3;
+}
+
+message AuditCloudVendorApplyRequest {
+  string id = 1;
+  string apply_status = 2;
+  string audit_remark = 3;
+}
+
+message AuditCloudVendorApplyResponse {
+  common.ResponseHeader header = 1;
+  CloudVendorApply apply = 2;
+}
+
+message InputCloudVendorCredentialsRequest {
+  string account_id = 1;
+  string id = 2;
+  string credentials = 3;
+  string request_id = 4;
+}
+
+message InputCloudVendorCredentialsResponse {
+  common.ResponseHeader header = 1;
+  CloudVendorAccount account = 2;
+  bool verified = 3;
+}
+
+message GetAccountStatisticsRequest {
+  string user_id = 1;
+  string request_id = 2;
+}
+
+message VendorTypeStatistic {
+  string vendor_type = 1;
+  string vendor_name = 2;
+  int64 total = 3;
+  int64 enabled = 4;
+  int64 disabled = 5;
+  int64 verified = 6;
+  int64 unverified = 7;
+}
+
+message GetAccountStatisticsResponse {
+  common.ResponseHeader header = 1;
+  int64 total_accounts = 2;
+  repeated VendorTypeStatistic total_by_vendor = 3;
+  int64 enabled_count = 4;
+  int64 disabled_count = 5;
+  int64 verified_count = 6;
+  int64 unverified_count = 7;
+}
+
+message ListUserIdsByVendorRequest {
+  string vendor_type = 1;
+}
+
+message ListUserIdsByVendorResponse {
+  common.ResponseHeader header = 1;
+  repeated string user_ids = 2;
+}
+
+message ListUserIdsByAccountIdRequest {
+  string account_id = 1;
+}
+
+message ListUserIdsByAccountIdResponse {
+  common.ResponseHeader header = 1;
+  repeated string user_ids = 2;
+}
+
+// ===== 资源分类管理消息 =====
+message ResourceCategoryInfo {
+  string id = 1;
+  string name = 2;
+  string code = 3;
+  string type = 4;
+  string icon = 5;
+  string description = 6;
+  int32 sort_order = 7;
+  int32 status = 8;
+  int64 created_at = 9;
+  int64 updated_at = 10;
+  int32 definition_count = 11;
+  repeated ResourceDefinitionInfo resource_definitions = 12;
+  repeated UserResourceInfo user_resources = 13;
+  int32 user_resource_count = 14;
+}
+
+message ResourceDefinitionInfo {
+  string id = 1;
+  string category_id = 2;
+  string category_name = 3;
+  string name = 4;
+  string code = 5;
+  string type = 6;
+  string icon = 7;
+  string description = 8;
+  string api_scope = 9;
+  string table_name = 10;
+  string field_schema = 11;
+  int32 sort_order = 12;
+  int32 status = 13;
+  int64 created_at = 14;
+  int64 updated_at = 15;
+  int32 field_count = 16;
+  bool activated = 17;  // 当前用户是否已开通该资源
+}
+
+// ===== 分类管理 RPC 消息 =====
+message ListResourceCategoriesRequest {
+  string type = 1;
+  int32 status = 2;
+}
+
+message ListResourceCategoriesResponse {
+  common.ResponseHeader header = 1;
+  repeated ResourceCategoryInfo categories = 2;
+}
+
+message CreateResourceCategoryRequest {
+  string name = 1;
+  string code = 2;
+  string type = 3;
+  string icon = 4;
+  string description = 5;
+  int32 sort_order = 6;
+}
+
+message CreateResourceCategoryResponse {
+  common.ResponseHeader header = 1;
+  ResourceCategoryInfo category = 2;
+}
+
+message UpdateResourceCategoryRequest {
+  string id = 1;
+  string name = 2;
+  string icon = 3;
+  string description = 4;
+  int32 sort_order = 5;
+  int32 status = 6;
+}
+
+message UpdateResourceCategoryResponse {
+  common.ResponseHeader header = 1;
+  ResourceCategoryInfo category = 2;
+}
+
+message DeleteResourceCategoryRequest {
+  string id = 1;
+}
+
+message DeleteResourceCategoryResponse {
+  common.ResponseHeader header = 1;
+}
+
+message CreateResourceDefinitionRequest {
+  string category_id = 1;
+  string name = 2;
+  string code = 3;
+  string type = 4;
+  string icon = 5;
+  string description = 6;
+  string api_scope = 7;
+  string table_name = 8;
+  string field_schema = 9;
+  int32 sort_order = 10;
+}
+
+message CreateResourceDefinitionResponse {
+  common.ResponseHeader header = 1;
+  ResourceDefinitionInfo definition = 2;
+}
+
+message UpdateResourceDefinitionRequest {
+  string id = 1;
+  string name = 2;
+  string icon = 3;
+  string description = 4;
+  string api_scope = 5;
+  string field_schema = 6;
+  int32 sort_order = 7;
+  int32 status = 8;
+}
+
+message UpdateResourceDefinitionResponse {
+  common.ResponseHeader header = 1;
+  ResourceDefinitionInfo definition = 2;
+}
+
+message DeleteResourceDefinitionRequest {
+  string id = 1;
+}
+
+message DeleteResourceDefinitionResponse {
+  common.ResponseHeader header = 1;
+}
+
+// ===== 用户已开通资源管理消息 =====
+message UserResourceInfo {
+  string id = 1;
+  string user_id = 2;
+  string resource_def_id = 3;
+  int32 status = 4;
+  int64 activated_at = 5;
+  int64 deactivated_at = 6;
+  int64 created_at = 7;
+  int64 updated_at = 8;
+  string category_id = 9;
+  string category_name = 10;
+  string category_code = 11;
+  string resource_name = 12;
+  string resource_code = 13;
+  string resource_icon = 14;
+}
+
+message ListUserResourcesRequest {
+  string user_id = 1;
+  string resource_def_id = 2;
+  string category_id = 3;
+}
+
+message CheckUserResourceStatusRequest {
+  string user_id = 1;
+  string resource_def_id = 2;
+}
+
+message CheckUserResourceStatusResponse {
+  common.ResponseHeader header = 1;
+  bool is_activated = 2;
+  UserResourceInfo user_resource = 3;
+}
+
+message ListUserResourcesResponse {
+  common.ResponseHeader header = 1;
+  repeated ResourceCategoryInfo categories = 2;
+}
+
+message ActivateUserResourceRequest {
+  string user_id = 1;
+  string resource_def_id = 2;
+}
+
+message ActivateUserResourceResponse {
+  common.ResponseHeader header = 1;
+  UserResourceInfo user_resource = 2;
+}
+
+message DeactivateUserResourceRequest {
+  string user_id = 1;
+  string resource_def_id = 2;
+}
+
+message DeactivateUserResourceResponse {
+  common.ResponseHeader header = 1;
+}
+
+message BatchActivateUserResourcesRequest {
+  string user_id = 1;
+  repeated string resource_def_ids = 2;
+}
+
+message BatchActivateUserResourcesResponse {
+  common.ResponseHeader header = 1;
+  int32 success_count = 2;
+  repeated string failed_ids = 3;
+  string message = 4;
+}
+
+message ExecResourceOperationsRequest {
+}
+
+message ExecResourceOperationsResponse {
+  common.ResponseHeader header = 1;
+  string user_id = 2;
+  string task_id = 3;
+}
+
+message UserResourceStatsInfo {
+  int64 total_activated = 1;
+  repeated CategoryStatInfo category_stats = 2;
+}
+
+message CategoryStatInfo {
+  string category_id = 1;
+  string category_name = 2;
+  string category_code = 3;
+  int64 count = 4;
+}
+
+message GetUserResourceStatsRequest {
+  string user_id = 1;
+}
+
+message GetUserResourceStatsResponse {
+  common.ResponseHeader header = 1;
+  UserResourceStatsInfo stats = 2;
+}

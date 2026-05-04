@@ -1,0 +1,82 @@
+syntax = "proto3";
+
+package csm.user;
+
+option go_package = "csm-protocol/pb";
+
+import "common.proto";
+
+// 策略管理
+service PolicyService {
+  rpc CreatePolicy(CreatePolicyRequest) returns (CreatePolicyResponse);
+  rpc UpdatePolicy(UpdatePolicyRequest) returns (UpdatePolicyResponse);
+  rpc DeletePolicy(DeletePolicyRequest) returns (DeletePolicyResponse);
+  rpc GetPolicy(GetPolicyRequest) returns (GetPolicyResponse);
+  rpc ListPolicies(ListPoliciesRequest) returns (ListPoliciesResponse);
+}
+
+// 策略信息
+message Policy {
+  string id              = 1;
+  string created_at      = 2;
+  string updated_at      = 3;
+  string name            = 4; // 唯一标识，创建后不可修改
+  string display_name    = 5;
+  string description     = 6;
+  string policy_document = 7; // JSON 格式权限策略文档
+  string type            = 8; // system / custom
+}
+
+// 创建策略请求
+message CreatePolicyRequest {
+  string name            = 1;
+  string display_name    = 2;
+  string description     = 3;
+  string policy_document = 4;
+  string type            = 5; // 默认 custom
+}
+
+// 创建策略响应
+message CreatePolicyResponse {}
+
+// 更新策略请求（name 不可修改）
+message UpdatePolicyRequest {
+  string id              = 1;
+  string display_name    = 2;
+  string description     = 3;
+  string policy_document = 4;
+}
+
+// 更新策略响应
+message UpdatePolicyResponse {}
+
+// 删除策略请求
+message DeletePolicyRequest {
+  string id = 1;
+}
+
+// 删除策略响应
+message DeletePolicyResponse {}
+
+// 获取策略请求
+message GetPolicyRequest {
+  string id = 1;
+}
+
+// 获取策略响应
+message GetPolicyResponse {
+  Policy policy = 1;
+}
+
+// 列出策略请求
+message ListPoliciesRequest {
+  common.PaginationRequest pagination = 1;
+  string name = 2; // 按 name 模糊搜索
+  string type = 3; // 按 type 过滤
+}
+
+// 列出策略响应
+message ListPoliciesResponse {
+  repeated Policy policies            = 1;
+  common.PaginationResponse pagination = 2;
+}

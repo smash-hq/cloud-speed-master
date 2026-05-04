@@ -1,0 +1,33 @@
+# CSM User Service Configuration
+
+# gRPC 服务配置
+service:
+  name: csm-user
+  grpc_port: 50051
+  endpoint: "https://cdnexus.cc/qucik-login?ticket=" # 进行一键登录时返回的 endpoint
+
+db:
+  driver: postgres                      # 数据库类型：mysql, postgres
+  dsn: "host=pgsql-server port=5432 user=postgres password=beL3WjYr4wu9R3Jn dbname=csm_user sslmode=disable TimeZone=Asia/Shanghai"
+  max_open: 100                         # 最大打开连接数
+  max_idle: 10                          # 最大空闲连接数
+  max_life: 3600                        # 连接最大生命周期（秒）
+
+redis:
+  host: "redis-server"           # Redis 主机地址
+  port: "6379"                # Redis 端口
+  password: "J4G=bzbG"                # Redis 密码（生产环境请修改）
+  db: 1                       # 【重要】当前服务使用的 Redis DB 编号（0-15）
+  pool_size: 100              # 连接池大小
+  min_idle: 10                # 最小空闲连接数
+  dial_timeout: 5             # 连接超时（秒）
+  read_timeout: 3             # 读取超时（秒）
+  write_timeout: 3            # 写入超时（秒）
+
+# JWT 配置（所有服务共用）
+jwt:
+  signing_key: "3f8e3d8a-e25b-4821-96fc-0e7fab7c8ac9"  # JWT 签名密钥（生产环境请修改）
+  expires_at: 86400          # 访问令牌过期时间（秒），默认 2 小时
+  refresh_expires_at: 604800 # 刷新令牌过期时间（秒），默认 7 天
+  issuer: "CloudSpeedMaster" # 签发者
+  audience: "CDNexus"        # 受众
